@@ -6,6 +6,7 @@ import { BrandLogo } from "./BrandLogo";
 import { useI18n } from "../i18n";
 import { LanguageSelector } from "./LanguageSelector";
 import { LiveTicker } from "./LiveTicker";
+import { openCommandBar } from "./CommandBar";
 
 const LINKS = [
   { to: "/dashboard", key: "nav.dashboard" },
@@ -56,6 +57,9 @@ export function NavBar() {
           <span /><span /><span />
         </button>
         <div className="vx-nav-actions">
+          <button className="vx-cmd-trigger" onClick={() => openCommandBar()} title="Command bar (Ctrl/⌘+K)">
+            <span>⌘K</span> Ask or go…
+          </button>
           <LanguageSelector compact />
           {user ? (
             <>

@@ -121,14 +121,10 @@ export default function StrategyBuilder() {
   const [opt, setOpt] = useState(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
+  const [pendingRun, setPendingRun] = useState(false);
 
   useEffect(() => {
-    strategiesService.catalog().then((c) => {
-      setCat(c);
-      const ea = params.get("ea");
-      const p = ea && c.presets.find((x) => x.ea_id === ea);
-      if (p) loadPreset(p);
-    }).catch((e) => setMsg(e.message));
+    strategiesService.catalog().then(setCat).catch((e) => setMsg(e.message));
     strategiesService.list().then((r) => setSaved(r.strategies)).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -148,6 +144,21 @@ export default function StrategyBuilder() {
     let node = n; keys.slice(0, -1).forEach((k) => { node = node[k]; });
     node[keys[keys.length - 1]] = value; return n;
   });
+
+  // links from the command bar or the EA page: ?ea=&symbol=&tf=&run=1
+  useEffect(() => {
+    if (!cat) return;
+    const ea = params.get("ea");
+    const p = ea && cat.presets.find((x) => x.ea_id === ea);
+    if (p) loadPreset(p);
+    if (params.get("symbol")) setSymbol(params.get("symbol").toUpperCase());
+    if (TFS.includes((params.get("tf") || "").toUpperCase())) setTf(params.get("tf").toUpperCase());
+    if (params.get("run") === "1") setPendingRun(true);
+  }, [cat, params]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (pendingRun && cat) { setPendingRun(false); run("backtest"); }
+  }, [pendingRun, cat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const indicators = cat?.indicators || [];
   const longSets = useMemo(() => asSets(spec.entry.long), [spec]);

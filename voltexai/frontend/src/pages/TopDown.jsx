@@ -1,6 +1,6 @@
 // src/pages/TopDown.jsx — Top-Down multi-timeframe day-trading read
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { Footer } from "../components/Footer";
 import { Discussion } from "../components/Discussion";
@@ -26,8 +26,9 @@ function Tf({ tf, direction, grade }) {
 }
 
 export default function TopDown() {
-  const [symbol, setSymbol] = useState("EURUSD");
-  const [mode, setMode] = useState("day");
+  const [params] = useSearchParams();
+  const [symbol, setSymbol] = useState((params.get("symbol") || "EURUSD").toUpperCase());
+  const [mode, setMode] = useState(params.get("mode") === "intraday" ? "intraday" : "day");
   const [d, setD] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -59,7 +60,7 @@ export default function TopDown() {
 
         <div className="vx-td-controls">
           <select value={symbol} onChange={(ev) => setSymbol(ev.target.value)}>
-            {SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
+            {[...new Set([symbol, ...SYMBOLS])].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <div className="vx-tf-toggle">
             {MODES.map(([id, label, sub]) => (

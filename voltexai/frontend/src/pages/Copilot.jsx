@@ -1,7 +1,7 @@
 // src/pages/Copilot.jsx — VoltexAI AI Copilot: Claude with live trading tools,
 // TradingView charting, and one-click (human-confirmed) trade proposals.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { TradingViewChart } from "../components/TradingViewChart";
 import { LevelsChart } from "../components/LevelsChart";
@@ -189,9 +189,12 @@ function AssistantTurn({ turn, onProposal }) {
 const newTurn = () => ({ text: "", thinking: "", tools: [], proposals: [], error: "", done: false, meta: null });
 
 export default function Copilot() {
+  const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState(null);
-  const [symbol, setSymbol] = useState("EURUSD");
-  const [timeframe, setTimeframe] = useState("H1");
+  const [symbol, setSymbol] = useState((params.get("symbol") || "EURUSD").toUpperCase());
+  const [timeframe, setTimeframe] = useState(
+    TIMEFRAMES.includes((params.get("tf") || "").toUpperCase()) ? params.get("tf").toUpperCase() : "H1");
+  const autoSent = useRef(null);
   const [view, setView] = useState("tradingview");
   const [preset, setPreset] = useState("trend");
   const [levels, setLevels] = useState([]);
@@ -207,6 +210,20 @@ export default function Copilot() {
     copilotService.proposals("pending").then((r) => setOpenProposals(r.proposals)).catch(() => {});
   }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns]);
+
+  // links from the command bar: ?symbol=&tf= point the chart, ?q= is asked once
+  useEffect(() => {
+    const sym = params.get("symbol");
+    const tf = (params.get("tf") || "").toUpperCase();
+    if (sym) setSymbol(sym.toUpperCase());
+    if (TIMEFRAMES.includes(tf)) setTimeframe(tf);
+    const q = params.get("q");
+    if (!q) { autoSent.current = null; return; }
+    if (autoSent.current === q) return;
+    autoSent.current = q;
+    setParams((p) => { p.delete("q"); return p; }, { replace: true });
+    send(q);
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateLast = (fn) => setTurns((ts) => {
     const copy = [...ts];

@@ -1,5 +1,6 @@
 // src/pages/Patterns.jsx — VoltexAI Chart Patterns (visual chart + TP/SL/BE plan)
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { useI18n } from "../i18n";
 import { Footer } from "../components/Footer";
@@ -95,8 +96,9 @@ function ConfluenceBadge({ mtf }) {
 
 export default function Patterns() {
   const { t } = useI18n();
-  const [symbol, setSymbol] = useState("EURUSD");
-  const [tf, setTf] = useState("M15");
+  const [params] = useSearchParams();
+  const [symbol, setSymbol] = useState((params.get("symbol") || "EURUSD").toUpperCase());
+  const [tf, setTf] = useState(TFS.includes((params.get("tf") || "").toUpperCase()) ? params.get("tf").toUpperCase() : "M15");
   const [d, setD] = useState(null);
   const [mtf, setMtf] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -131,7 +133,7 @@ export default function Patterns() {
 
         <div className="vx-pat-controls">
           <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-            {SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
+            {[...new Set([symbol, ...SYMBOLS])].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <div className="vx-tf-tabs">
             {TFS.map((t) => (

@@ -22,7 +22,7 @@ from .routes import (auth_router, ai_router, payment_router,
                      admin_router, pattern_router, tenant_router, coin_router,
                      autotrade_router, arbitrage_router, liquidity_router,
                      mailing_router, result_router, copilot_router,
-                     strategy_router)
+                     strategy_router, command_router)
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -130,6 +130,7 @@ app.include_router(mailing_router)
 app.include_router(result_router)
 app.include_router(copilot_router)
 app.include_router(strategy_router)
+app.include_router(command_router)
 
 
 @app.get("/")

@@ -13,6 +13,7 @@ import { SocialRail } from "./components/Social";
 import { PromoModal } from "./components/PromoModal";
 import { ReferralCapture } from "./components/ReferralCapture";
 import { CookieConsent } from "./components/CookieConsent";
+import { CommandBar } from "./components/CommandBar";
 
 import Landing from "./pages/Landing";
 import Markets from "./pages/Markets";
@@ -99,6 +100,7 @@ export default function App() {
         <PromoModal />
         <ReferralCapture />
         <CookieConsent />
+        <CommandBar />
         <Routes>
           {/* Public marketing + data surfaces */}
           <Route path="/" element={<Landing />} />
