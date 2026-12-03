@@ -29,9 +29,12 @@ The platform is built on four ideas:
 4. **Africa-first access.** Mobile money (MTN MoMo, Airtel Money, M-Pesa) sits
    beside cards, prices show in local currency, and the web app installs to a phone
    and keeps an offline shell.
+5. **AI proposes, you decide.** The Claude-powered Copilot reads real candles,
+   runs the platform's own analysis tools and drafts a trade with a stop, target
+   and risk check. Nothing is sent to a broker until you press Confirm.
 
 VoltexAI is technology and education. It is not personalised investment advice.
-See the [disclaimer](#12-disclaimer).
+See the [disclaimer](#13-disclaimer).
 
 ---
 
@@ -39,6 +42,11 @@ See the [disclaimer](#12-disclaimer).
 
 | Area | What you get |
 |---|---|
+| 🤖 **AI Copilot** | Claude agent at `/copilot` with 15 tools: live snapshot, price history, technical signal, top-down, chart patterns, liquidity, setup scan, sentiment, calendar, account, positions, position size, chart drawing and trade proposals. Streams its reasoning and each tool call; every trade needs your confirmation |
+| 📊 **TradingView charts** | TradingView Advanced Chart on Top-Down, Patterns and the Copilot, plus a levels chart that draws entry, stop and targets from the engine's own numbers |
+| 🛠️ **Strategy Builder** | Build a rule-based strategy without code, backtest it on candles with costs, check in-sample against out-of-sample, and run a walk-forward optimizer that warns about overfitting |
+| 🚀 **EA Fleet** | Eight working Expert Advisor strategies. Backtest any of them in the browser, deploy it to paper with one click, pause, resume or close it, and see its trades |
+| ⌨️ **Command bar** | Press Ctrl+K (⌘K on Mac) anywhere and type plain English: "top-down gold intraday", "backtest FX Sniper on GBPUSD", "buy EURUSD risk 1%". Claude interprets anything the instant parser can't |
 | 🧠 **AI Terminal** | Claude chat with four modes (Terminal, Analysis, Signals, Academy), chart-image analysis, saved conversations, daily quota by plan |
 | 📈 **Live markets** | 35 instruments across forex, metals, energy, indices, crypto and US stocks, over REST and WebSocket. Real feeds via Twelve Data, Finnhub or Alpha Vantage, OANDA bid/ask streaming for forex and metals, and a simulated fallback when no key is set |
 | ⚡ **Signals** | Ranked, risk-bracketed setups with an A+ to C grade and a plain-language rationale. VIP Pro Signals reach Telegram channels and the in-app feed |
@@ -54,15 +62,138 @@ See the [disclaimer](#12-disclaimer).
 | 🪙 **Voltex Coin** | Cashback on purchases, redeemable for up to 30% off a checkout |
 | ✉️ **Mailing & consent** | Newsletter signup, weekly digest, transactional email, cookie-consent banner |
 | 👥 **Growth** | Referrals, community, competitions, white-label tenants, admin analytics |
+| 🔌 **MCP server** | 19 tools that let Claude Desktop or any MCP client read markets, run the analysis engine and trade a paper book behind a risk layer, over stdio or HTTP |
 | 📱 **Web + mobile** | Installable PWA and an Expo (React Native) app on the same API |
 
-The platform runs with no external keys: markets, signals, directories and paper
-trading all work on first start. Keys switch on the AI, real data, payments, email
-and live brokers.
+The platform runs with no external keys: markets, signals, directories, the
+Strategy Builder, the EA Fleet and paper trading all work on first start. Keys
+switch on the AI, real data, payments, email and live brokers.
 
 ---
 
-## 3. How it fits together
+## 3. Copilot, strategies and the fleet
+
+### 3.1 AI Copilot
+
+Open **Copilot** in the menu and ask a question such as "Top-down on XAUUSD, then
+find me a setup." The Copilot is a Claude agent that works in rounds:
+
+1. It decides which tools it needs and calls them. You see each call and its
+   result as it happens, along with a short summary of its reasoning.
+2. Tools run on real candles from Twelve Data or Alpha Vantage when a key is set.
+   Every result says where its data came from (`data_source`), and a simulated feed
+   is labelled as simulated.
+3. It can draw levels on a chart and open the matching TradingView chart.
+4. If a trade makes sense, it calls `propose_trade`. The backend sizes the position
+   from your risk percentage, caps it to your buying power, runs a checklist (stop
+   on the right side, reward-to-risk, risk limit, news nearby) and stores a
+   **proposal**. The proposal expires after 15 minutes.
+5. You press **Confirm** or **Reject**. Only Confirm sends an order to the broker
+   set by `BROKER`, with the stop and target attached.
+
+The agent stops after 8 tool rounds, never risks more than `COPILOT_MAX_RISK_PCT`
+per trade (default 2%), and can be limited to analysis only with
+`COPILOT_EXECUTION_ENABLED=false`. Server-side model fallbacks keep it answering
+when the main model is busy.
+
+### 3.2 Strategy Builder and backtester
+
+**Strategy Builder** turns a set of rules into a strategy you can test. A strategy
+is a small JSON spec: up to eight entry conditions built from price and indicators (EMA, SMA, RSI,
+MACD, ATR, Bollinger bands, Donchian breakout levels and the VoltexAI confluence
+score), optional session filters, a stop in ATR multiples, a target in multiples of
+risk (R), and optional trailing-stop and time exits.
+
+The backtester is built to avoid flattering itself:
+
+- **No lookahead.** A signal on one bar is filled at the next bar's open.
+- **Worst case on ambiguous bars.** If a bar touches both the stop and the target,
+  the stop counts first.
+- **Costs included.** Spread, commission and slippage are applied to every trade.
+- **In-sample versus out-of-sample.** Results are split so you can see whether the
+  edge survives on data the strategy wasn't tuned on.
+- **Walk-forward optimizer.** It tunes parameters on one window, tests them on the
+  next, and warns when in-sample results are much better than out-of-sample.
+
+Reports show the equity curve, drawdown, win rate, profit factor, expectancy and the
+trade list. Save strategies to your account and deploy them to the fleet.
+
+### 3.3 EA Fleet
+
+The EA catalogue holds eight strategies, each a real spec the engine runs:
+
+| EA | Market | Engine |
+|---|---|---|
+| RL Alpha — confluence core | EURUSD H1 | Six-factor confluence score |
+| Gold Hydra — 3-head ensemble | XAUUSD M15 | Breakout, mean reversion and trend heads on gold |
+| Index Reaper — NY killzone breakout | NAS100 M15 | New York open breakout of the prior range |
+| FX Sniper — trend pullback | EURUSD H1 | 50/200 EMA trend with an RSI pullback entry |
+| Session Surge — open breakout | GBPUSD M15 | London and New York open breakouts |
+| Grid Guardian — capped grid | EURUSD H1 | Mean-reversion grid with a hard cap |
+| Crypto Nomad — trend rider | BTCUSD H4 | EMA crossover in the 200 EMA direction |
+| Futures Phantom — momentum | NQ M15 | Momentum breakouts with confluence |
+
+From the **EA Fleet** page you can backtest any EA on any symbol and timeframe,
+deploy it with one click, and manage your deployments. The fleet runner applies the
+same rules as the backtester to each newly closed bar, places orders with a stop and
+target, and records every fleet trade.
+
+The fleet trades on paper. It refuses live brokers unless the operator sets
+`FLEET_ALLOW_LIVE=true`. Each user can run up to `FLEET_MAX_DEPLOYMENTS` (default 10).
+To run it on a schedule, create a Render cron job:
+
+```bash
+cd voltexai && python -m scripts.run_fleet      # every 5 minutes covers M15 and slower
+```
+
+You can also run it on demand with **Run fleet** or the command "run my fleet".
+
+> Backtests on the simulated feed test the logic, not the market. Without a data
+> key the feed is random, so the EAs show losses there; that is expected. Judge an
+> EA only on real-data backtests, then on a demo account.
+
+### 3.4 Command bar
+
+Press **Ctrl+K** (**⌘K** on Mac) or the ⌘K button in the menu. The command bar
+reaches every part of the platform:
+
+| Type | It does |
+|---|---|
+| `top-down gold intraday` | Opens Top-Down for XAUUSD in intraday mode |
+| `chart EURUSD 4h` | Opens the TradingView chart with VoltexAI levels for that symbol and timeframe |
+| `backtest FX Sniper on GBPUSD` | Opens the EA backtest with those settings |
+| `price of BTC` | Shows a quote inline |
+| `news this week` | Lists high-impact events inline |
+| `buy EURUSD risk 1%` | Hands the trade to the Copilot to draft a proposal |
+| `deploy Gold Hydra` · `run my fleet` | Fleet actions; both ask for a second Enter |
+| `pricing` · `journal` · `account` | Jumps to any page |
+
+Common commands are parsed instantly in the browser. For anything else, press Tab
+or choose "Interpret with AI": Claude maps your words to one of the same actions
+(one AI call). The command bar never places a trade directly; trades always go
+through the Copilot for confirmation.
+
+### 3.5 MCP server
+
+`mcp_server/` lets Claude Desktop, an IDE or another MCP client use VoltexAI as a
+set of tools:
+
+| Group | Tools |
+|---|---|
+| Market data | `list_symbols`, `get_quote`, `get_quotes`, `get_candles` |
+| Account | `get_account`, `list_positions`, `get_account_summary` |
+| Paper trading | `place_order`, `close_position`, `get_risk_status` |
+| Analysis | `top_down_analysis`, `technical_signal`, `chart_pattern`, `pattern_confluence`, `liquidity_assessment`, `scan_setups`, `position_size`, `market_sentiment`, `economic_calendar` |
+
+Orders go only to a paper book and pass a risk layer the agent cannot change
+(`MCP_MAX_ORDER_SIZE`, `MCP_MAX_OPEN_POSITIONS`, `MCP_MAX_DAILY_LOSS`,
+`MCP_SYMBOL_ALLOWLIST`, `MCP_KILL_SWITCH`). It runs over stdio by default; set
+`MCP_TRANSPORT=streamable-http` to serve it over HTTP. Setup:
+[mcp_server/README.md](mcp_server/README.md).
+
+---
+
+## 4. How it fits together
 
 ```
  Browser / PWA / Expo app
@@ -74,9 +205,11 @@ and live brokers.
  FastAPI backend (Python) ───────►  Render
    ├─ JWT auth, plan gates, rate limits
    ├─ signal engine · liquidity · arbitrage · patterns
+   ├─ Copilot agent (15 tools) · trade proposals
+   ├─ strategy engine · backtester · walk-forward · EA fleet runner
    ├─ execution router ──► paper │ OANDA │ Alpaca
    ├─ market data ───────► Twelve Data │ Finnhub │ Alpha Vantage │ simulated
-   ├─ Claude (Anthropic API)
+   ├─ Claude (Anthropic API): Copilot · Terminal · command bar
    ├─ Stripe + Flutterwave (checkout and webhooks)
    └─ email (console │ SMTP │ Resend) · Telegram bot
           │  SQLAlchemy
@@ -93,9 +226,9 @@ voltexai/
 ├── frontend/        React + Vite single-page app and PWA
 ├── mobile/          Expo / React Native app
 ├── mt5/             MetaTrader 5 Expert Advisor
-├── mcp_server/      Read-only MCP server (market data, demo account) for AI agents
+├── mcp_server/      MCP server: market data, analysis, paper orders behind a risk layer
 ├── supabase/        schema.sql and connection guide
-├── scripts/         send_digest.py (weekly email), deriv_smoke.py
+├── scripts/         run_fleet.py (EA fleet cron), send_digest.py (weekly email), deriv_smoke.py
 ├── docs/            Deployment, API, trading, webhooks, market data, pitch deck
 ├── docker-compose.yml   api + web + Postgres in one command
 └── render.yaml      Render blueprint
@@ -103,7 +236,7 @@ voltexai/
 
 ---
 
-## 4. Run it locally
+## 5. Run it locally
 
 **Backend** (Python 3.11 or 3.12)
 
@@ -143,13 +276,13 @@ cd voltexai/mobile && npm install && npx expo start
 
 ```bash
 cd voltexai/backend && pip install -r requirements-dev.txt
-cd .. && pytest                 # 260+ tests
+cd .. && pytest                 # 328 tests
 cd frontend && npm run build    # production build check
 ```
 
 ---
 
-## 5. Deploy to production
+## 6. Deploy to production
 
 The production setup is **Vercel** (web), **Render** (API) and **Supabase**
 (database). Do the steps in this order.
@@ -170,7 +303,7 @@ Details: [supabase/README.md](supabase/README.md).
 2. Build command: `pip install -r voltexai/backend/requirements.txt`
 3. Start command: `cd voltexai && uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
 4. Health check path: `/health`
-5. Add the environment variables from [section 6](#6-environment-variables). The
+5. Add the environment variables from [section 7](#7-environment-variables). The
    minimum is `ENVIRONMENT=production`, `DATABASE_URL`, `JWT_SECRET`,
    `FRONTEND_URL` and `CORS_ORIGINS`.
 
@@ -213,11 +346,30 @@ repository settings, under Secrets and variables → Actions:
 
 Without these, deploy the API by hand from the Render dashboard after each merge.
 
-### Step 7 — Check it
+### Step 7 — EA fleet schedule (optional)
+
+On Render, add a **Cron Job** from the same repository with the same environment
+variables:
+
+- Build command: `pip install -r voltexai/backend/requirements.txt`
+- Command: `cd voltexai && python -m scripts.run_fleet`
+- Schedule: `*/5 * * * *` (covers M15 and slower timeframes)
+
+Without it, deployments only act when a user presses **Run fleet**.
+
+### Step 8 — Check it
 
 - `https://<api>/health/ready` returns OK when the database is reachable.
 - `https://<api>/api/payments/plans` returns five plans, each with four periods.
+- `https://<api>/api/copilot/status` shows whether the Copilot has a key and which
+  data source it will use.
 - Sign up on the web app, open Markets, and place a paper trade.
+- Open Copilot, ask for a top-down on EURUSD, and confirm a paper proposal.
+- Open EA Fleet, backtest FX Sniper, and deploy it.
+- Press Ctrl+K and type `top-down gold`.
+
+> If Render doesn't redeploy after a merge, open the service and choose
+> **Manual Deploy → Deploy latest commit**, or set up Step 6.
 
 Other targets: Docker on your own server and Netlify are covered in
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/GO_LIVE.md](docs/GO_LIVE.md);
@@ -226,16 +378,19 @@ GitLab CI with Firebase Hosting is in
 
 ---
 
-## 6. Environment variables
+## 7. Environment variables
 
 Set these on the API host. Only the first group is required.
 
 | Group | Variables | Notes |
 |---|---|---|
 | **Core (required)** | `ENVIRONMENT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `BASE_URL`, `CORS_ORIGINS` | `JWT_SECRET` must be 32+ random characters |
-| **AI** | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Without a key the AI Terminal is off; signal rationales fall back to a rule-based text |
-| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices |
-| **Brokers** | `BROKER`, `OANDA_API_TOKEN`, `OANDA_ACCOUNT_ID`, `OANDA_ENVIRONMENT`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_BASE_URL`, `PAPER_STARTING_BALANCE`, `REQUIRE_KYC_FOR_LIVE` | See [section 7](#7-from-paper-to-a-live-account) |
+| **AI** | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` (default `claude-opus-5-5`), `CLAUDE_MAX_TOKENS` (16000) | Without a key the AI Terminal, Copilot and AI command interpretation are off; signal rationales fall back to a rule-based text, and the instant command bar still works |
+| **Copilot** | `COPILOT_EFFORT` (`medium`), `COPILOT_MAX_TOOL_ROUNDS` (8), `COPILOT_FALLBACKS` (`true`), `COPILOT_MAX_RISK_PCT` (2.0), `COPILOT_PROPOSAL_TTL_MIN` (15), `COPILOT_EXECUTION_ENABLED` (`true`) | Set `COPILOT_EXECUTION_ENABLED=false` for analysis only |
+| **EA Fleet** | `FLEET_ALLOW_LIVE` (`false`), `FLEET_MAX_DEPLOYMENTS` (10) | Leave live off until you have tested on demo |
+| **MCP server** | `MCP_BROKER`, `MCP_TRANSPORT`, `MCP_MAX_ORDER_SIZE`, `MCP_MAX_OPEN_POSITIONS`, `MCP_MAX_DAILY_LOSS`, `MCP_SYMBOL_ALLOWLIST`, `MCP_KILL_SWITCH` | Only where you run `mcp_server` |
+| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down and backtests use Twelve Data first, then Alpha Vantage, for real candles |
+| **Brokers** | `BROKER`, `OANDA_API_TOKEN`, `OANDA_ACCOUNT_ID`, `OANDA_ENVIRONMENT`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_BASE_URL`, `PAPER_STARTING_BALANCE`, `REQUIRE_KYC_FOR_LIVE` | See [section 8](#8-from-paper-to-a-live-account) |
 | **Stripe** | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>`, `STRIPE_PRICE_<PLAN>_ANNUAL` | Price IDs are optional; without them the amount is sent inline |
 | **Flutterwave** | `FLW_SECRET_KEY`, `FLW_PUBLIC_KEY`, `FLW_ENCRYPTION_KEY`, `FLW_WEBHOOK_HASH`, `USD_TO_ZMW_RATE` | Mobile money and African cards |
 | **Email** | `EMAIL_PROVIDER` (`console`, `smtp`, `resend`), `EMAIL_FROM`, `SMTP_*`, `RESEND_API_KEY` | `console` only writes to the log |
@@ -246,7 +401,7 @@ commit real keys; set them in the host's dashboard.
 
 ---
 
-## 7. From paper to a live account
+## 8. From paper to a live account
 
 `BROKER` decides where orders go:
 
@@ -278,7 +433,7 @@ a test of the logic, not as evidence of live performance.
 
 ---
 
-## 8. Plans and billing
+## 9. Plans and billing
 
 | Plan | Monthly | AI calls / day | Adds |
 |---|---|---|---|
@@ -303,7 +458,7 @@ receipts and the Pricing page all follow.
 
 ---
 
-## 9. CI/CD
+## 10. CI/CD
 
 `.github/workflows/voltexai-ci.yml` runs on every push that touches `voltexai/`:
 
@@ -315,7 +470,7 @@ receipts and the Pricing page all follow.
 
 ---
 
-## 10. API overview
+## 11. API overview
 
 Interactive reference: `https://<api>/docs`. Written reference:
 [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
@@ -331,6 +486,10 @@ Interactive reference: `https://<api>/docs`. Written reference:
 /api/trade        account · positions · orders · reconciliation
 /api/autotrade    automated execution settings
 /api/ai           chat · stream · signal · analyze-chart
+/api/copilot      status · candles · stream (SSE) · proposals · confirm · reject
+/api/strategies   catalog · backtest · optimize · preset backtests · saved strategies
+/api/fleet        deployments · deploy · pause · resume · close · run
+/api/command      interpret (AI command bar)
 /api/payments     plans · stripe/flutterwave checkout · webhooks · store · cancel
 /api/coin         Voltex Coin wallet and redemption
 /api/mailing      newsletter subscribe · campaigns · digest
@@ -343,7 +502,7 @@ Interactive reference: `https://<api>/docs`. Written reference:
 
 ---
 
-## 11. More documentation
+## 12. More documentation
 
 | Document | Covers |
 |---|---|
@@ -358,16 +517,17 @@ Interactive reference: `https://<api>/docs`. Written reference:
 | [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md) | Using the API from other systems |
 | [docs/PITCH_DECK.md](docs/PITCH_DECK.md) | Investor story |
 | [mt5/README.md](mt5/README.md) | Installing the Expert Advisor |
-| [mcp_server/README.md](mcp_server/README.md) | Read-only MCP server for AI agents |
+| [mcp_server/README.md](mcp_server/README.md) | MCP server for Claude Desktop and other AI agents |
 
 ---
 
-## 12. Disclaimer
+## 13. Disclaimer
 
 VoltexAI provides **technology and educational analysis, not personalised
 investment advice**. Trading leveraged products carries a high risk of loss, and
-most retail traders lose money. Signals, backtests and scanner output are not
-guarantees. AUM and performance figures shown in the app and deck are
+most retail traders lose money. Signals, backtests, Copilot analysis, EA results
+and scanner output are not guarantees, and AI output can be wrong; check every
+proposal before you confirm it. AUM and performance figures shown in the app and deck are
 **illustrative model figures**, not audited live results. Hypothetical and
 backtested results have inherent limitations and do not represent actual trading.
 Managed programs are offered only where lawful and to eligible investors. Directory
