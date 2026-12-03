@@ -18,9 +18,10 @@ from .realestate import RealEstateInterest
 from .result import ResultPost
 from .mailing import NewsletterSubscriber, EmailLog, Campaign
 from .copilot import TradeProposal
+from .strategy import UserStrategy, EADeployment, EAFleetTrade
 
 __all__ = [
-    "TradeProposal",
+    "TradeProposal", "UserStrategy", "EADeployment", "EAFleetTrade",
     "NewsletterSubscriber", "EmailLog", "Campaign",
     "RealEstateInterest", "ResultPost",
     "CoinTransaction", "CoinEntryKind",

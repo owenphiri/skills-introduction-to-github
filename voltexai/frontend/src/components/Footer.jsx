@@ -14,7 +14,7 @@ const COLS = [
     ["Signals Pro (VIP)", "/pro-signals"],
     ["Voltex Scanner", "/scanner"], ["Voltex Arbitrage", "/scanner?mode=arb"],
     ["Voltex Vision", "/vision"],
-    ["Voltex AI Copilot", "/copilot"], ["Voltex Terminal", "/terminal"], ["Voltex Trade Desk", "/trade"],
+    ["Voltex AI Copilot", "/copilot"], ["Strategy Builder", "/strategy-builder"], ["Voltex Terminal", "/terminal"], ["Voltex Trade Desk", "/trade"],
     ["Trade Journal", "/journal"], ["Command Center", "/dashboard"],
   ]},
   { title: "Grow", links: [

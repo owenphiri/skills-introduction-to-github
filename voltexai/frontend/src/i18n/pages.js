@@ -13,7 +13,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "Your edge, measured — KPIs, equity curve and a P&L heat-map calendar.",
     "pg.patterns.sub": "Automatic pattern detection on the live chart — entry, stop, take-profits and break-even drawn for you. Trade the plan, not the emotion.",
     "pg.signalsPro.sub": "Every setup scored 0–100 by the Voltex engine — weak signals auto-rejected. VIP gets the full entry zone, SL, TP1–TP4 and live management.",
-    "pg.eas.sub": "Automated Expert Advisors with a full advanced-indicator stack, led by self-optimizing reinforcement-learning models that surface only the best-quality setups.",
+    "pg.eas.sub": "Automated Expert Advisors you can backtest, tune with walk-forward optimisation and deploy to your fleet — every rule visible, every result labelled.",
     "pg.vision.sub": "Upload any chart screenshot. Vision reads structure, liquidity, order blocks and key levels — then writes the full trade plan.",
   },
   fr: {
@@ -26,7 +26,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "Votre avantage, mesuré — indicateurs clés, courbe de capital et un calendrier thermique des P&L.",
     "pg.patterns.sub": "Détection automatique des figures sur le graphique en direct — entrée, stop, take-profits et seuil de rentabilité tracés pour vous. Tradez le plan, pas l'émotion.",
     "pg.signalsPro.sub": "Chaque configuration notée de 0 à 100 par le moteur Voltex — les signaux faibles sont rejetés. Les VIP obtiennent la zone d'entrée complète, le SL, les TP1–TP4 et la gestion en direct.",
-    "pg.eas.sub": "Des Expert Advisors automatisés avec une pile d'indicateurs avancés complète, pilotés par des modèles d'apprentissage par renforcement auto-optimisés qui ne retiennent que les meilleures configurations.",
+    "pg.eas.sub": "Des Expert Advisors automatisés que vous pouvez backtester, ajuster par optimisation walk-forward et déployer dans votre flotte — chaque règle visible, chaque résultat étiqueté.",
     "pg.vision.sub": "Importez une capture d'écran de graphique. Vision lit la structure, la liquidité, les order blocks et les niveaux clés — puis rédige le plan de trade complet.",
   },
   pt: {
@@ -39,7 +39,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "A sua vantagem, medida — KPIs, curva de capital e um calendário de mapa de calor de P&L.",
     "pg.patterns.sub": "Deteção automática de padrões no gráfico ao vivo — entrada, stop, take-profits e break-even desenhados para si. Opere o plano, não a emoção.",
     "pg.signalsPro.sub": "Cada configuração pontuada de 0 a 100 pelo motor Voltex — sinais fracos são rejeitados. VIP recebe a zona de entrada completa, SL, TP1–TP4 e gestão ao vivo.",
-    "pg.eas.sub": "Expert Advisors automatizados com uma pilha completa de indicadores avançados, liderados por modelos de aprendizagem por reforço auto-otimizados que destacam apenas as melhores configurações.",
+    "pg.eas.sub": "Expert Advisors automatizados que pode testar, ajustar com otimização walk-forward e implementar na sua frota — cada regra visível, cada resultado identificado.",
     "pg.vision.sub": "Envie qualquer captura de gráfico. O Vision lê estrutura, liquidez, order blocks e níveis-chave — e escreve o plano de trade completo.",
   },
   es: {
@@ -52,7 +52,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "Tu ventaja, medida — KPIs, curva de capital y un calendario de mapa de calor de P&L.",
     "pg.patterns.sub": "Detección automática de patrones en el gráfico en vivo — entrada, stop, take-profits y break-even dibujados para ti. Opera el plan, no la emoción.",
     "pg.signalsPro.sub": "Cada configuración puntuada de 0 a 100 por el motor Voltex — las señales débiles se rechazan. Los VIP obtienen la zona de entrada completa, SL, TP1–TP4 y gestión en vivo.",
-    "pg.eas.sub": "Expert Advisors automatizados con una pila completa de indicadores avanzados, liderados por modelos de aprendizaje por refuerzo autooptimizados que destacan solo las mejores configuraciones.",
+    "pg.eas.sub": "Expert Advisors automatizados que puedes backtestear, ajustar con optimización walk-forward y desplegar en tu flota — cada regla visible, cada resultado etiquetado.",
     "pg.vision.sub": "Sube cualquier captura de gráfico. Vision lee estructura, liquidez, order blocks y niveles clave — y escribe el plan de trade completo.",
   },
   sw: {
@@ -65,7 +65,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "Faida yako, ikipimwa — viashiria muhimu, mkondo wa mtaji na kalenda ya ramani ya joto ya faida na hasara.",
     "pg.patterns.sub": "Utambuzi wa miundo kiotomatiki kwenye chati ya moja kwa moja — kiingilio, stop, take-profit na break-even vimechorwa kwa ajili yako. Fanya biashara kwa mpango, si hisia.",
     "pg.signalsPro.sub": "Kila mpangilio unapewa alama 0–100 na injini ya Voltex — ishara dhaifu zinakataliwa. VIP wanapata eneo kamili la kuingia, SL, TP1–TP4 na usimamizi wa moja kwa moja.",
-    "pg.eas.sub": "Expert Advisors za kiotomatiki zenye viashiria vya hali ya juu, zikiongozwa na mifano ya kujifunza kwa kuimarisha inayojiboresha yenyewe inayoonyesha mipangilio bora pekee.",
+    "pg.eas.sub": "Expert Advisors za kiotomatiki unazoweza kujaribu kwa data ya zamani, kuboresha kwa walk-forward na kuzituma kwenye kikosi chako — kila kanuni inaonekana.",
     "pg.vision.sub": "Pakia picha yoyote ya chati. Vision husoma muundo, ukwasi, order blocks na viwango muhimu — kisha huandika mpango kamili wa biashara.",
   },
   ar: {
@@ -78,7 +78,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "ميزتك، مقيسة — مؤشرات الأداء ومنحنى رأس المال وتقويم حراري للأرباح والخسائر.",
     "pg.patterns.sub": "كشف تلقائي للأنماط على الرسم البياني المباشر — الدخول ووقف الخسارة والأهداف ونقطة التعادل مرسومة لك. تداول وفق الخطة، لا العاطفة.",
     "pg.signalsPro.sub": "كل فرصة تُقيَّم من 0 إلى 100 بمحرك Voltex — تُرفَض الإشارات الضعيفة تلقائيًا. يحصل VIP على منطقة الدخول الكاملة ووقف الخسارة وأهداف TP1–TP4 والإدارة المباشرة.",
-    "pg.eas.sub": "مستشارون خبراء آليون مع حزمة مؤشرات متقدمة كاملة، تقودها نماذج تعلّم معزّز ذاتية التحسين تُبرز أفضل الفرص فقط.",
+    "pg.eas.sub": "مستشارون خبراء آليون يمكنك اختبارهم على البيانات التاريخية وضبطهم بالتحسين المتقدم ونشرهم في أسطولك — كل قاعدة واضحة وكل نتيجة موسومة.",
     "pg.vision.sub": "ارفع أي لقطة شاشة للرسم البياني. يقرأ Vision البنية والسيولة وكتل الأوامر والمستويات الرئيسية — ثم يكتب خطة التداول الكاملة.",
   },
   zh: {
@@ -91,7 +91,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "量化你的优势——关键指标、资金曲线和盈亏热力图日历。",
     "pg.patterns.sub": "在实时图表上自动识别形态——入场、止损、止盈与保本位为你标好。执行计划，而非情绪。",
     "pg.signalsPro.sub": "每个形态由 Voltex 引擎评分 0–100——弱信号自动剔除。VIP 可获得完整入场区、止损、TP1–TP4 及实时管理。",
-    "pg.eas.sub": "自动化智能交易系统（EA），内置完整的高级指标，由自我优化的强化学习模型驱动，只呈现最优质的形态。",
+    "pg.eas.sub": "可回测、可用滚动前向优化调参并部署到你的 EA 舰队的自动化智能交易系统——每条规则透明，每个结果都标明数据来源。",
     "pg.vision.sub": "上传任意图表截图。Vision 读取结构、流动性、订单块与关键位——随后写出完整的交易计划。",
   },
   hi: {
@@ -104,7 +104,7 @@ export const PAGE_DICT = {
     "pg.journal.sub": "आपकी बढ़त, मापी हुई — KPI, इक्विटी कर्व और एक P&L हीट-मैप कैलेंडर।",
     "pg.patterns.sub": "लाइव चार्ट पर स्वतः पैटर्न पहचान — एंट्री, स्टॉप, टेक-प्रॉफ़िट और ब्रेक-ईवन आपके लिए खींचे गए। भावना नहीं, योजना पर ट्रेड करें।",
     "pg.signalsPro.sub": "हर सेटअप को Voltex इंजन 0–100 अंक देता है — कमज़ोर सिग्नल अपने-आप अस्वीकृत। VIP को पूरा एंट्री ज़ोन, SL, TP1–TP4 और लाइव प्रबंधन मिलता है।",
-    "pg.eas.sub": "स्वचालित एक्सपर्ट एडवाइज़र, पूर्ण एडवांस्ड-इंडिकेटर स्टैक के साथ, स्व-अनुकूलन करने वाले रीइन्फ़ोर्समेंट-लर्निंग मॉडल द्वारा संचालित जो केवल सर्वोत्तम सेटअप सामने लाते हैं।",
+    "pg.eas.sub": "स्वचालित एक्सपर्ट एडवाइज़र जिन्हें आप बैकटेस्ट, वॉक-फ़ॉरवर्ड ऑप्टिमाइज़ और अपने फ़्लीट में डिप्लॉय कर सकते हैं — हर नियम साफ़, हर परिणाम लेबल किया हुआ।",
     "pg.vision.sub": "कोई भी चार्ट स्क्रीनशॉट अपलोड करें। Vision स्ट्रक्चर, लिक्विडिटी, ऑर्डर ब्लॉक और मुख्य स्तर पढ़ता है — फिर पूरी ट्रेड योजना लिखता है।",
   },
 };

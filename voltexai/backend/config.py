@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     # Master switch for one-click execution of Copilot proposals.
     COPILOT_EXECUTION_ENABLED: bool = os.getenv("COPILOT_EXECUTION_ENABLED", "true").lower() == "true"
 
+    # --- EA Fleet (deployed strategies) ---
+    # The fleet trades paper/practice accounts only unless this is turned on.
+    FLEET_ALLOW_LIVE: bool = os.getenv("FLEET_ALLOW_LIVE", "false").lower() == "true"
+    FLEET_MAX_DEPLOYMENTS: int = int(os.getenv("FLEET_MAX_DEPLOYMENTS", "10"))
+
     # --- Market data feed ---
     # Provider order is automatic: a real vendor (if its key is set) is tried
     # first per asset class, then Binance for crypto, then the built-in feed.

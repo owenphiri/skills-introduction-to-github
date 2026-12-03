@@ -79,6 +79,7 @@ import Account from "./pages/Account";
 import Terminal from "./pages/Terminal";
 // Copilot pulls in the charting library, so it loads on demand.
 const Copilot = lazy(() => import("./pages/Copilot"));
+const StrategyBuilder = lazy(() => import("./pages/StrategyBuilder"));
 import Trade from "./pages/Trade";
 import Reconciliation from "./pages/Reconciliation";
 import Verify from "./pages/Verify";
@@ -166,6 +167,16 @@ export default function App() {
               <ProtectedRoute>
                 <Suspense fallback={<div className="vx-container vx-muted">Loading the Copilot…</div>}>
                   <Copilot />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/strategy-builder"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="vx-container vx-muted">Loading the Strategy Builder…</div>}>
+                  <StrategyBuilder />
                 </Suspense>
               </ProtectedRoute>
             }
