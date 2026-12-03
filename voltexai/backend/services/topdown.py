@@ -23,11 +23,15 @@ MODES = {
 _DIR_WORD = {"LONG": "bullish", "SHORT": "bearish", "NO_TRADE": "neutral"}
 
 
-def analyze(symbol: str, mode: str = "day") -> dict:
+def analyze(symbol: str, mode: str = "day",
+            htf_candles: list[dict] | None = None,
+            ltf_candles: list[dict] | None = None) -> dict:
+    """Top-down verdict. Pass real candles for each timeframe to analyse live
+    data (see live_analysis.top_down); otherwise the synthetic feed is used."""
     symbol = symbol.upper()
     cfg = MODES.get(mode, MODES["day"])
-    htf = signal_engine.generate(symbol, cfg["htf"])
-    ltf = signal_engine.generate(symbol, cfg["ltf"])
+    htf = signal_engine.generate(symbol, cfg["htf"], candles=htf_candles)
+    ltf = signal_engine.generate(symbol, cfg["ltf"], candles=ltf_candles)
     if htf.get("error") or ltf.get("error"):
         return {"symbol": symbol, "error": htf.get("error") or ltf.get("error")}
 

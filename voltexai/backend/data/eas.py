@@ -1,8 +1,10 @@
 """
 Voltex EA Fleet — the catalog of VoltexAI Expert Advisors (trading robots),
-ordered most-advanced first. Flagship models are self-optimizing (reinforcement
-learning); every EA ships the full advanced-indicator stack inside. Editorial /
-product data — performance figures are illustrative, not a promise of profit.
+ordered most-advanced first. Every EA here is a real strategy in the VoltexAI
+strategy engine (data/ea_strategies.py): it can be backtested, walk-forward
+optimised and deployed to the fleet. "Self-optimizing" EAs re-tune their
+parameters by walk-forward optimisation. Backtests are hypothetical, never a
+promise of profit.
 """
 from __future__ import annotations
 
@@ -22,47 +24,48 @@ INDICATORS = [
 FLEET = [
     {
         "id": "rl-alpha", "name": "RL Alpha", "tier": "Flagship",
-        "tagline": "Self-optimizing reinforcement-learning core that hunts the best setups, 24/7.",
-        "desc": "Our flagship. A reinforcement-learning engine that continuously "
-                "re-optimizes its own parameters to market regime — surfacing only "
-                "the highest-quality, highest-confluence setups in the industry.",
+        "tagline": "Six-factor confluence core that only fires on high-agreement setups.",
+        "desc": "Our flagship. Scores trend, EMA stack, RSI zone, MACD and volatility "
+                "on every bar and only trades when at least five agree, with a MACD "
+                "trigger. Walk-forward optimisation re-tunes its thresholds and exits "
+                "and checks them on unseen data.",
         "markets": ["Forex", "Gold", "Indices", "Crypto"], "timeframe": "M5–H4",
-        "strategy": "Reinforcement learning + SMC confluence",
+        "strategy": "Confluence scoring + walk-forward optimisation",
         "self_optimizing": True, "status": "Live", "accent": "#c2f53d",
-        "highlights": ["Self-optimizing RL core", "Regime-adaptive risk",
-                       "Only A+ setups", "Auto position sizing"],
+        "highlights": ["Walk-forward self-tuning", "5-of-6 confluence filter",
+                       "London/NY sessions", "Risk-based sizing"],
     },
     {
         "id": "gold-hydra", "name": "Gold Hydra", "tier": "Flagship",
         "tagline": "Multi-headed gold specialist — several strategies, one risk brain.",
-        "desc": "A multi-strategy XAUUSD powerhouse: breakout, mean-reversion and "
-                "liquidity-sweep heads run in parallel under a single adaptive risk "
-                "manager tuned for gold's volatility.",
+        "desc": "A multi-strategy XAUUSD system: breakout, mean-reversion and "
+                "liquidity-sweep heads share one risk budget, with stops sized from "
+                "gold's own volatility (ATR).",
         "markets": ["Gold (XAUUSD)"], "timeframe": "M1–H1",
         "strategy": "Multi-strategy ensemble + liquidity model",
         "self_optimizing": True, "status": "Live", "accent": "#ffb547",
-        "highlights": ["3 strategy heads", "Gold-tuned volatility model",
-                       "News-aware", "Prop-firm safe limits"],
+        "highlights": ["3 strategy heads", "ATR-sized stops",
+                       "London/NY sessions", "0.75% risk per trade"],
     },
     {
         "id": "index-reaper", "name": "Index Reaper", "tier": "Advanced",
         "tagline": "NAS100 & US30 killzone sniper.",
-        "desc": "Trades the New York index killzones with order-block and FVG entries, "
-                "built for NAS100, US30 and SPX500.",
+        "desc": "Trades breakouts of the prior two-hour range during the New York index "
+                "killzone, only with the 50 EMA trend, built for NAS100, US30 and SPX500.",
         "markets": ["Indices"], "timeframe": "M5–M30",
         "strategy": "ICT killzone + order blocks",
         "self_optimizing": False, "status": "Live", "accent": "#4d7cff",
-        "highlights": ["NY killzone timing", "OB/FVG entries", "Dynamic trailing"],
+        "highlights": ["NY killzone timing", "Range breakouts", "Time-boxed exits"],
     },
     {
         "id": "fx-sniper", "name": "FX Sniper", "tier": "Advanced",
         "tagline": "Precision forex-majors entries with tight risk.",
-        "desc": "Single-shot, high-confluence entries on the FX majors with strict "
-                "1-per-setup discipline and ATR-adaptive stops.",
+        "desc": "Trend-pullback entries on the FX majors: trades only in the direction of "
+                "the 50/200 EMA trend, one position at a time, with ATR-based stops.",
         "markets": ["Forex majors"], "timeframe": "M15–H4",
         "strategy": "Confluence sniper + MTF trend",
         "self_optimizing": False, "status": "Live", "accent": "#45e0a0",
-        "highlights": ["High-confluence only", "ATR stops", "MTF trend filter"],
+        "highlights": ["50/200 EMA trend filter", "ATR stops", "RSI pullback entries"],
     },
     {
         "id": "session-surge", "name": "Session Surge", "tier": "Pro",
@@ -72,7 +75,7 @@ FLEET = [
         "markets": ["Forex", "Indices"], "timeframe": "M5–M15",
         "strategy": "Session breakout + volatility expansion",
         "self_optimizing": False, "status": "Live", "accent": "#a06bff",
-        "highlights": ["Session timing", "Breakout filter", "Spread guard"],
+        "highlights": ["Session timing", "Breakout filter", "Volatility filter"],
     },
     {
         "id": "grid-guardian", "name": "Grid Guardian", "tier": "Pro",
@@ -81,8 +84,8 @@ FLEET = [
                 "protection — recovery without the blow-up risk of classic grids.",
         "markets": ["Forex"], "timeframe": "M15–H1",
         "strategy": "Capped grid + equity stop",
-        "self_optimizing": False, "status": "Beta", "accent": "#4dd0e1",
-        "highlights": ["Hard equity stop", "Capped exposure", "Adaptive spacing"],
+        "self_optimizing": False, "status": "Live", "accent": "#4dd0e1",
+        "highlights": ["Hard basket stop", "Max 3 entries", "ATR spacing"],
     },
     {
         "id": "crypto-nomad", "name": "Crypto Nomad", "tier": "Pro",
@@ -91,18 +94,18 @@ FLEET = [
                 "volatility-scaled sizing.",
         "markets": ["Crypto"], "timeframe": "M15–H4",
         "strategy": "Trend-following + volatility sizing",
-        "self_optimizing": False, "status": "Beta", "accent": "#ff5560",
+        "self_optimizing": False, "status": "Live", "accent": "#ff5560",
         "highlights": ["24/7 operation", "Vol-scaled sizing", "Trend filter"],
     },
     {
         "id": "futures-phantom", "name": "Futures Phantom", "tier": "Advanced",
-        "tagline": "CME micros & index futures — self-optimizing.",
-        "desc": "An RL-assisted futures model for CME micros and index futures. "
-                "Pairs with the upcoming Voltex futures prop-firm programme.",
+        "tagline": "Index-futures momentum, New York session — self-optimizing.",
+        "desc": "Momentum breakouts on NQ/ES confirmed by the confluence score, with a "
+                "trailing stop. Pairs with the upcoming Voltex futures prop-firm programme.",
         "markets": ["Futures"], "timeframe": "M1–M30",
-        "strategy": "RL-assisted futures momentum",
-        "self_optimizing": True, "status": "Coming Soon", "accent": "#c2f53d",
-        "highlights": ["CME micros", "RL-assisted", "Prop-futures ready"],
+        "strategy": "Confluence momentum + walk-forward optimisation",
+        "self_optimizing": True, "status": "Live", "accent": "#c2f53d",
+        "highlights": ["Index futures", "Walk-forward tuned", "Trailing stop"],
     },
 ]
 
@@ -110,5 +113,12 @@ TIERS = ["Flagship", "Advanced", "Pro"]
 
 
 def fleet() -> dict:
+    from .ea_strategies import PRESETS
+    eas = []
+    for ea in FLEET:
+        p = PRESETS.get(ea["id"], {})
+        eas.append({**ea, "engine": p.get("engine"), "default_symbol": p.get("symbol"),
+                    "default_timeframe": p.get("timeframe"),
+                    "backtestable": ea["id"] in PRESETS})
     return {"slogans": SLOGANS, "indicators": INDICATORS, "tiers": TIERS,
-            "count": len(FLEET), "eas": FLEET}
+            "count": len(eas), "eas": eas}

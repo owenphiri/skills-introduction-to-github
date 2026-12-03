@@ -6,9 +6,11 @@ import { BrandLogo } from "./BrandLogo";
 import { useI18n } from "../i18n";
 import { LanguageSelector } from "./LanguageSelector";
 import { LiveTicker } from "./LiveTicker";
+import { openCommandBar } from "./CommandBar";
 
 const LINKS = [
   { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/copilot", key: "nav.copilot" },
   { to: "/markets", key: "nav.markets" },
   { to: "/signals", key: "nav.signals" },
   { to: "/pro-signals", key: "nav.signalsPro" },
@@ -18,6 +20,7 @@ const LINKS = [
   { to: "/sentiment", key: "nav.sentiment" },
   { to: "/journal", key: "nav.journal" },
   { to: "/eas", key: "nav.eas" },
+  { to: "/strategy-builder", key: "nav.builder" },
   { to: "/coin", key: "nav.coin" },
   { to: "/live", key: "nav.live" },
   { to: "/academy", key: "nav.academy" },
@@ -54,6 +57,9 @@ export function NavBar() {
           <span /><span /><span />
         </button>
         <div className="vx-nav-actions">
+          <button className="vx-cmd-trigger" onClick={() => openCommandBar()} title="Command bar (Ctrl/⌘+K)">
+            <span>⌘K</span> Ask or go…
+          </button>
           <LanguageSelector compact />
           {user ? (
             <>

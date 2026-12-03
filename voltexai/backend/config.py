@@ -38,8 +38,25 @@ class Settings(BaseSettings):
 
     # Anthropic
     ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", "")
-    CLAUDE_MODEL: str = os.getenv("CLAUDE_MODEL", "claude-sonnet-4-5")
-    CLAUDE_MAX_TOKENS: int = 4096
+    CLAUDE_MODEL: str = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
+    CLAUDE_MAX_TOKENS: int = int(os.getenv("CLAUDE_MAX_TOKENS", "16000"))
+
+    # --- AI Copilot (Claude with trading tools) ---
+    # effort: low | medium | high | xhigh | max (Opus 5.5 defaults to medium)
+    COPILOT_EFFORT: str = os.getenv("COPILOT_EFFORT", "medium")
+    COPILOT_MAX_TOOL_ROUNDS: int = int(os.getenv("COPILOT_MAX_TOOL_ROUNDS", "8"))
+    # Server-side refusal fallback (beta): another model finishes a declined turn.
+    COPILOT_FALLBACKS: bool = os.getenv("COPILOT_FALLBACKS", "true").lower() == "true"
+    # Hard cap on the account % the Copilot may put at risk in one proposal.
+    COPILOT_MAX_RISK_PCT: float = float(os.getenv("COPILOT_MAX_RISK_PCT", "2.0"))
+    COPILOT_PROPOSAL_TTL_MIN: int = int(os.getenv("COPILOT_PROPOSAL_TTL_MIN", "15"))
+    # Master switch for one-click execution of Copilot proposals.
+    COPILOT_EXECUTION_ENABLED: bool = os.getenv("COPILOT_EXECUTION_ENABLED", "true").lower() == "true"
+
+    # --- EA Fleet (deployed strategies) ---
+    # The fleet trades paper/practice accounts only unless this is turned on.
+    FLEET_ALLOW_LIVE: bool = os.getenv("FLEET_ALLOW_LIVE", "false").lower() == "true"
+    FLEET_MAX_DEPLOYMENTS: int = int(os.getenv("FLEET_MAX_DEPLOYMENTS", "10"))
 
     # --- Market data feed ---
     # Provider order is automatic: a real vendor (if its key is set) is tried

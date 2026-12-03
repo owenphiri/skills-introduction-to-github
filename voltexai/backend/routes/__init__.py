@@ -1,4 +1,7 @@
 from .auth_routes import router as auth_router
+from .copilot_routes import router as copilot_router
+from .strategy_routes import router as strategy_router
+from .command_routes import router as command_router
 from .ai_routes import router as ai_router
 from .payment_routes import router as payment_router
 from .market_routes import router as market_router
@@ -30,7 +33,7 @@ from .result_routes import router as result_router
 
 __all__ = [
     "coin_router", "autotrade_router", "arbitrage_router", "liquidity_router",
-    "mailing_router", "result_router",
+    "mailing_router", "result_router", "copilot_router", "strategy_router", "command_router",
     "auth_router", "ai_router", "payment_router",
     "market_router", "signal_router", "directory_router", "fund_router",
     "trade_router", "kyc_router", "ecosystem_router", "competition_router",

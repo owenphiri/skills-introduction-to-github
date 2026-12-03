@@ -1,6 +1,7 @@
 // src/App.jsx
 // VoltexAI - Top-level router + AuthProvider wrap.
 
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "./i18n";
 import { BrandProvider } from "./contexts/BrandContext";
@@ -12,6 +13,7 @@ import { SocialRail } from "./components/Social";
 import { PromoModal } from "./components/PromoModal";
 import { ReferralCapture } from "./components/ReferralCapture";
 import { CookieConsent } from "./components/CookieConsent";
+import { CommandBar } from "./components/CommandBar";
 
 import Landing from "./pages/Landing";
 import Markets from "./pages/Markets";
@@ -76,6 +78,9 @@ import Reset from "./pages/Reset";
 import Pricing from "./pages/Pricing";
 import Account from "./pages/Account";
 import Terminal from "./pages/Terminal";
+// Copilot pulls in the charting library, so it loads on demand.
+const Copilot = lazy(() => import("./pages/Copilot"));
+const StrategyBuilder = lazy(() => import("./pages/StrategyBuilder"));
 import Trade from "./pages/Trade";
 import Reconciliation from "./pages/Reconciliation";
 import Verify from "./pages/Verify";
@@ -95,6 +100,7 @@ export default function App() {
         <PromoModal />
         <ReferralCapture />
         <CookieConsent />
+        <CommandBar />
         <Routes>
           {/* Public marketing + data surfaces */}
           <Route path="/" element={<Landing />} />
@@ -157,6 +163,26 @@ export default function App() {
           <Route path="/pricing" element={<Pricing />} />
 
           {/* Protected */}
+          <Route
+            path="/copilot"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="vx-container vx-muted">Loading the Copilot…</div>}>
+                  <Copilot />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/strategy-builder"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="vx-container vx-muted">Loading the Strategy Builder…</div>}>
+                  <StrategyBuilder />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/terminal"
             element={

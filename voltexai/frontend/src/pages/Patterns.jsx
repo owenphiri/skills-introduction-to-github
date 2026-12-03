@@ -1,9 +1,11 @@
 // src/pages/Patterns.jsx — VoltexAI Chart Patterns (visual chart + TP/SL/BE plan)
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { useI18n } from "../i18n";
 import { Footer } from "../components/Footer";
 import { patternsService } from "../services/hub";
+import { TradingViewChart } from "../components/TradingViewChart";
 
 const SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "BTCUSD", "ETHUSD", "NAS100", "US30", "SPX500"];
 const TFS = ["M5", "M15", "M30", "H1", "H4", "D1"];
@@ -94,8 +96,9 @@ function ConfluenceBadge({ mtf }) {
 
 export default function Patterns() {
   const { t } = useI18n();
-  const [symbol, setSymbol] = useState("EURUSD");
-  const [tf, setTf] = useState("M15");
+  const [params] = useSearchParams();
+  const [symbol, setSymbol] = useState((params.get("symbol") || "EURUSD").toUpperCase());
+  const [tf, setTf] = useState(TFS.includes((params.get("tf") || "").toUpperCase()) ? params.get("tf").toUpperCase() : "M15");
   const [d, setD] = useState(null);
   const [mtf, setMtf] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -114,6 +117,7 @@ export default function Patterns() {
     return () => { alive = false; };
   }, [symbol]);
 
+  const [chartView, setChartView] = useState("pattern");
   const p = d?.pattern, pl = d?.plan;
   const fmt = (v) => (d ? Number(v).toFixed(d.decimals) : v);
 
@@ -129,7 +133,7 @@ export default function Patterns() {
 
         <div className="vx-pat-controls">
           <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-            {SYMBOLS.map((s) => <option key={s} value={s}>{s}</option>)}
+            {[...new Set([symbol, ...SYMBOLS])].map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
           <div className="vx-tf-tabs">
             {TFS.map((t) => (
@@ -154,7 +158,14 @@ export default function Patterns() {
               </div>
             </div>
 
-            <Chart data={d} />
+            <div className="vx-cp-seg vx-pat-view">
+              {[["pattern", "Pattern geometry"], ["tradingview", "TradingView"]].map(([v, l]) => (
+                <button key={v} className={v === chartView ? "active" : ""} onClick={() => setChartView(v)}>{l}</button>
+              ))}
+            </div>
+            {chartView === "pattern" ? <Chart data={d} /> : (
+              <TradingViewChart symbol={d.symbol} timeframe={d.timeframe} preset="structure" height={480} />
+            )}
 
             <div className="vx-pat-plan">
               {[["Entry", pl.entry, "entry"], ["Stop Loss", pl.sl, "sl"], ["Break-even", pl.be, "be"],

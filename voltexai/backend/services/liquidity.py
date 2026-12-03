@@ -312,14 +312,24 @@ def score_from_candles(symbol: str, candles: list[dict], direction: str,
 
 
 def assess(symbol: str, timeframe: str = "M15", direction: str | None = None,
-           now: datetime | None = None) -> dict:
+           now: datetime | None = None, candles: list[dict] | None = None) -> dict:
     """Full news-aware ICT assessment for a symbol (optionally for a proposed
-    direction). Safe to attach to a signal."""
-    lmap = liquidity_map(symbol, timeframe)
+    direction). Safe to attach to a signal. Pass `candles` to read real vendor
+    candles instead of the synthetic feed."""
+    if candles is not None:
+        if not instruments.get_instrument(symbol.upper()):
+            return {"symbol": symbol.upper(), "error": "unknown instrument",
+                    "disclaimer": DISCLAIMER}
+        lmap = map_from_candles(symbol.upper(), candles, timeframe)
+    else:
+        lmap = liquidity_map(symbol, timeframe)
     if "error" in lmap:
         return {"symbol": symbol.upper(), **lmap, "disclaimer": DISCLAIMER}
     draw = draw_on_liquidity(lmap)
-    sweep = sweep_state(symbol, timeframe)
+    if candles is not None:
+        sweep = sweep_from_candles(candles[-60:], lmap)
+    else:
+        sweep = sweep_state(symbol, timeframe)
     news = news_events.symbol_alert(symbol, now=now)
 
     warnings: list[str] = []
