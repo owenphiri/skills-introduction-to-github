@@ -94,8 +94,12 @@ CREATE TABLE IF NOT EXISTS positions (
     symbol      VARCHAR(20) NOT NULL,
     qty         DOUBLE PRECISION NOT NULL DEFAULT 0,
     avg_price   DOUBLE PRECISION NOT NULL DEFAULT 0,
+    stop_loss   DOUBLE PRECISION,
+    take_profit DOUBLE PRECISION,
     updated_at  TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc')
 );
+ALTER TABLE positions ADD COLUMN IF NOT EXISTS stop_loss   DOUBLE PRECISION;
+ALTER TABLE positions ADD COLUMN IF NOT EXISTS take_profit DOUBLE PRECISION;
 CREATE INDEX IF NOT EXISTS ix_positions_symbol ON positions(symbol);
 
 CREATE TABLE IF NOT EXISTS orders (

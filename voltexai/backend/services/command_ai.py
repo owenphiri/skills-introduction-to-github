@@ -38,6 +38,7 @@ ROUTES = {
     "/sentiment": "market sentiment", "/trade": "trade desk: place and manage orders",
     "/journal": "trade journal", "/reconciliation": "account reconciliation",
     "/eas": "EA fleet of trading robots", "/strategy-builder": "build and backtest strategies",
+    "/autopilot": "Autopilot (coming soon): connect an MT5 account, waitlist",
     "/terminal": "AI terminal chat", "/vision": "chart image analysis",
     "/calculators": "trading calculators", "/academy": "trading courses",
     "/live": "live sessions", "/community": "community", "/competition": "trading competition",

@@ -13,10 +13,26 @@ import { ResultsMarquee } from "../components/ResultsMarquee";
 import { SubscriberTracker } from "../components/SubscriberTracker";
 import { GlobeMap } from "../components/GlobeMap";
 import { dashboardService, sessionsService } from "../services/hub";
+import { signalsService } from "../services/signals";
+import { ChartDesk } from "../components/ChartDesk";
 
 export default function Dashboard() {
   const [d, setD] = useState(null);
   const [globe, setGlobe] = useState(null);
+  const [top, setTop] = useState(null);      // strongest execution-ready setup
+
+  useEffect(() => {
+    const load = () => signalsService.quality({ timeframe: "H1", htf: "H4", minGrade: "A", minRr: 1.5, limit: 1 })
+      .then((r) => setTop((prev) => {
+        const s = r.signals?.[0];
+        // keep the chart steady unless the top setup actually changed
+        return s && prev && prev.symbol === s.symbol && prev.direction === s.direction ? prev : s || null;
+      }))
+      .catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const load = () => dashboardService.snapshot().then(setD).catch(() => {});
@@ -75,6 +91,13 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
+
+            {top ? (
+              <ChartDesk signal={top} height={440}
+                eyebrow="Top setup right now · engine-graded · TradingView chart" />
+            ) : (
+              <p className="vx-muted">No A-grade setup clears the filter right now. <Link to="/scanner">Open the scanner →</Link></p>
+            )}
 
             {/* Analytics + dual vertical marquee */}
             <div className="vx-dash-body">

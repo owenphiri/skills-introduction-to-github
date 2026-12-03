@@ -135,3 +135,81 @@ def test_alpaca_symbol_mapping_and_rejection():
     assert a._sym("BTCUSD") == "BTC/USD"
     with pytest.raises(HTTPException):
         a._sym("EURUSD")         # forex not on Alpaca
+
+
+def _patch_price(monkeypatch, value):
+    from backend.services import execution_service as ex
+    holder = {"p": value}
+
+    async def fake(_symbol):
+        return holder["p"]
+    monkeypatch.setattr(ex.mkt, "get_price", fake)
+    return holder
+
+
+def test_paper_bracket_rejects_wrong_side(monkeypatch):
+    db, user = _make_user()
+    _patch_price(monkeypatch, 100.0)
+    b = PaperBroker()
+
+    async def run():
+        with pytest.raises(HTTPException) as e:
+            await b.place_order(db, user, "AAPL", "buy", 1, "market", stop_loss=101.0)
+        assert "below" in e.value.detail
+        with pytest.raises(HTTPException):
+            await b.place_order(db, user, "AAPL", "sell", 1, "market", take_profit=105.0)
+    asyncio.run(run())
+    db.close()
+
+
+def test_paper_take_profit_closes_position(monkeypatch):
+    db, user = _make_user()
+    px = _patch_price(monkeypatch, 100.0)
+    b = PaperBroker()
+
+    async def run():
+        await b.place_order(db, user, "AAPL", "buy", 10, "market",
+                            stop_loss=95.0, take_profit=110.0)
+        pos = await b.get_positions(db, user)
+        assert pos[0]["stop_loss"] == 95.0 and pos[0]["take_profit"] == 110.0
+        px["p"] = 105.0
+        assert len(await b.get_positions(db, user)) == 1      # not yet
+        px["p"] = 111.0
+        assert await b.get_positions(db, user) == []
+        acc = await b.get_account(db, user)
+        assert acc["realized_pnl"] == pytest.approx(110.0)    # 10 x (111 - 100)
+        orders = await b.list_orders(db, user)
+        assert orders[0]["note"] == "take profit hit"
+    asyncio.run(run())
+    db.close()
+
+
+def test_paper_stop_loss_closes_short(monkeypatch):
+    db, user = _make_user()
+    px = _patch_price(monkeypatch, 1.1000)
+    b = PaperBroker()
+
+    async def run():
+        await b.place_order(db, user, "EURUSD", "sell", 1000, "market",
+                            stop_loss=1.1050, take_profit=1.0900)
+        px["p"] = 1.1060
+        assert await b.get_positions(db, user) == []
+        acc = await b.get_account(db, user)
+        assert acc["realized_pnl"] == pytest.approx(-6.0)
+    asyncio.run(run())
+    db.close()
+
+
+def test_paper_fleet_orders_keep_no_bracket(monkeypatch):
+    db, user = _make_user()
+    px = _patch_price(monkeypatch, 100.0)
+    b = PaperBroker()
+
+    async def run():
+        await b.place_order(db, user, "AAPL", "buy", 1, "market", note="fleet#1 test",
+                            stop_loss=95.0, take_profit=110.0)
+        px["p"] = 120.0
+        pos = await b.get_positions(db, user)
+        assert len(pos) == 1 and pos[0]["take_profit"] is None
+    asyncio.run(run())
+    db.close()

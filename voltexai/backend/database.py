@@ -78,7 +78,9 @@ def _ensure_columns():
     """Lightweight, idempotent column adds for existing tables (no Alembic).
     Safe on SQLite and Postgres; skips silently if already present."""
     from sqlalchemy import inspect, text
-    adds = [("community_posts", "topic", "VARCHAR(60)")]
+    adds = [("community_posts", "topic", "VARCHAR(60)"),
+            ("positions", "stop_loss", "FLOAT"),
+            ("positions", "take_profit", "FLOAT")]
     try:
         insp = inspect(engine)
         for table, col, ddl in adds:

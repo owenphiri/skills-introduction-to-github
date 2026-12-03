@@ -5,6 +5,7 @@ import { NavBar } from "../components/NavBar";
 import { tradeService } from "../services/trade";
 import { marketsService } from "../services/markets";
 import { useAuth } from "../contexts/AuthContext";
+import { ChartDesk } from "../components/ChartDesk";
 
 const POPULAR = ["XAUUSD", "EURUSD", "GBPUSD", "BTCUSD", "ETHUSD", "NAS100", "AAPL", "TSLA", "NVDA"];
 
@@ -24,9 +25,13 @@ export default function Trade() {
     symbol: (params.get("symbol") || "XAUUSD").toUpperCase(),
     side: params.get("side")?.toLowerCase() === "sell" ? "sell" : "buy",
     qty: 1, type: "market", limit_price: "",
+    stop_loss: params.get("sl") || "", take_profit: params.get("tp") || "",
   });
+  const [chartTf, setChartTf] = useState((params.get("tf") || "H1").toUpperCase());
+  const fromSignal = Boolean(params.get("sl") || params.get("tp"));
 
   const isFree = (user?.plan || "free") === "free";
+  const chartSym = (quote?.symbol || form.symbol).toUpperCase();
 
   const refresh = useCallback(() => {
     tradeService.account().then(setAccount).catch(() => {});
@@ -57,10 +62,14 @@ export default function Trade() {
       const payload = {
         symbol: form.symbol, side: form.side, qty: Number(form.qty), type: form.type,
         ...(form.type === "limit" ? { limit_price: Number(form.limit_price) } : {}),
+        ...(form.type === "market" && Number(form.stop_loss) > 0 ? { stop_loss: Number(form.stop_loss) } : {}),
+        ...(form.type === "market" && Number(form.take_profit) > 0 ? { take_profit: Number(form.take_profit) } : {}),
       };
       const o = await tradeService.placeOrder(payload);
       setMsg(o.status === "filled"
         ? `${form.side.toUpperCase()} ${form.qty} ${form.symbol} filled @ ${o.filled_price}`
+          + (payload.stop_loss || payload.take_profit
+            ? ` · SL ${payload.stop_loss ?? "—"} · TP ${payload.take_profit ?? "—"}` : "")
         : `Limit order placed (${o.status}).`);
       refresh();
     } catch (e2) {
@@ -123,6 +132,16 @@ export default function Trade() {
           </div>
         )}
 
+        {/* chart the last symbol that returned a quote, so typing doesn't reload it per keystroke */}
+        <ChartDesk key={chartSym} symbol={chartSym} timeframe={chartTf} onTimeframe={setChartTf}
+          showActions={false} height={420}
+          eyebrow={fromSignal ? "Signal loaded · check the chart, then place it" : "TradingView · live market"}
+          signal={{
+            symbol: chartSym, timeframe: chartTf, direction: form.side,
+            entry: form.type === "limit" ? form.limit_price : quote?.price,
+            stop_loss: form.stop_loss, tp1: form.take_profit,
+          }} />
+
         <div className="vx-trade-grid">
           <form className="vx-ticket" onSubmit={submit}>
             <h3>Order ticket</h3>
@@ -168,6 +187,19 @@ export default function Trade() {
               </label>
             )}
 
+            {form.type === "market" && (
+              <div className="vx-ticket-bracket">
+                <label className="vx-field">Stop loss
+                  <input type="number" min="0" step="any" value={form.stop_loss} placeholder="optional"
+                    onChange={(e) => setForm({ ...form, stop_loss: e.target.value })} />
+                </label>
+                <label className="vx-field">Take profit
+                  <input type="number" min="0" step="any" value={form.take_profit} placeholder="optional"
+                    onChange={(e) => setForm({ ...form, take_profit: e.target.value })} />
+                </label>
+              </div>
+            )}
+
             {quote && (
               <p className="vx-ticket-notional">
                 Est. notional ≈ <b>${(Number(form.qty) * quote.price).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>
@@ -195,6 +227,7 @@ export default function Trade() {
                 <thead><tr>
                   <th>Symbol</th><th>Side</th><th className="vx-r">Qty</th>
                   <th className="vx-r">Avg</th><th className="vx-r">Last</th>
+                  <th className="vx-r">SL / TP</th>
                   <th className="vx-r">P&L</th><th></th>
                 </tr></thead>
                 <tbody>
@@ -205,6 +238,7 @@ export default function Trade() {
                       <td className="vx-r vx-mono">{p.qty}</td>
                       <td className="vx-r vx-mono">{p.avg_price}</td>
                       <td className="vx-r vx-mono">{p.current_price}</td>
+                      <td className="vx-r vx-mono vx-muted">{p.stop_loss ?? "—"} / {p.take_profit ?? "—"}</td>
                       <td className={`vx-r vx-mono ${p.unrealized_pnl >= 0 ? "vx-up" : "vx-down"}`}>
                         {p.unrealized_pnl >= 0 ? "+" : ""}{p.unrealized_pnl} ({p.unrealized_pct}%)
                       </td>
@@ -214,7 +248,7 @@ export default function Trade() {
                     </tr>
                   ))}
                   {positions.length === 0 && (
-                    <tr><td colSpan="7" className="vx-center vx-muted">No open positions</td></tr>
+                    <tr><td colSpan="8" className="vx-center vx-muted">No open positions</td></tr>
                   )}
                 </tbody>
               </table>

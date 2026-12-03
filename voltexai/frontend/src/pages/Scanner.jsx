@@ -7,6 +7,8 @@ import { signalsService } from "../services/signals";
 import { autotradeService } from "../services/autotrade";
 import { arbitrageService } from "../services/arbitrage";
 import { liquidityService } from "../services/liquidity";
+import { ChartDesk } from "../components/ChartDesk";
+import { normalizeSignal, tradeUrl } from "../lib/signals";
 
 const TFS = ["M5", "M15", "M30", "H1", "H4"];
 const CLASSES = ["all", "forex", "metals", "energy", "indices", "crypto", "stocks", "synthetics", "futures"];
@@ -58,11 +60,15 @@ function SignalsView() {
   const [signals, setSignals] = useState([]);
   const [scanning, setScanning] = useState(true);
   const [lastScan, setLastScan] = useState(null);
+  const [picked, setPicked] = useState(null);
 
   // auto-trader
   const [auto, setAuto] = useState(null);
   const [autoMsg, setAutoMsg] = useState("");
   const [running, setRunning] = useState(false);
+
+  const active = signals.find((s) => `${s.symbol}-${s.timeframe}` === picked) || signals[0] || null;
+  const pick = (s) => { setPicked(`${s.symbol}-${s.timeframe}`); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
   useEffect(() => {
     let alive = true;
@@ -71,7 +77,12 @@ function SignalsView() {
       const req = quality
         ? signalsService.quality({ assetClass, timeframe, minGrade: "A", minRr: 1.5, limit: 30 })
         : signalsService.scan({ assetClass, timeframe, minConfidence: minConf });
-      req.then((d) => { if (alive) { setSignals(d.signals || []); setScanning(false); setLastScan(new Date()); } })
+      req.then((d) => {
+        if (!alive) return;
+        const list = d.signals || [];
+        setSignals(list); setScanning(false); setLastScan(new Date());
+        if (list[0]) setPicked((p) => p || `${list[0].symbol}-${list[0].timeframe}`);
+      })
         .catch(() => alive && setScanning(false));
     };
     run();
@@ -170,15 +181,21 @@ function SignalsView() {
           ))}
         </div>
 
-        <ScoreBacktest symbol={signals[0]?.symbol || "XAUUSD"} />
+        {active && (
+          <ChartDesk signal={active} height={460}
+            eyebrow={`${active.grade ? `Grade ${active.grade} · ` : ""}Scanner setup · TradingView chart`} />
+        )}
+
+        <ScoreBacktest symbol={active?.symbol || signals[0]?.symbol || "XAUUSD"} />
 
         <div className="vx-signal-grid">
           {signals.map((s) => {
             const long = s.direction === "LONG";
             return (
-              <Link to={`/trade?symbol=${s.symbol}&side=${long ? "buy" : "sell"}`}
-                key={`${s.symbol}-${s.timeframe}`}
-                className={`vx-scan-card vx-rise vx-scan-card--${long ? "long" : "short"}`}>
+              <div key={`${s.symbol}-${s.timeframe}`} role="button" tabIndex={0}
+                aria-label={`Chart ${s.symbol} ${s.direction}`}
+                onClick={() => pick(s)} onKeyDown={(e) => e.key === "Enter" && pick(s)}
+                className={`vx-scan-card vx-rise vx-scan-card--${long ? "long" : "short"} ${active === s ? "selected" : ""}`}>
                 <div className="vx-scan-top">
                   <b>{s.symbol}</b>
                   <span className="vx-scan-badges">
@@ -224,7 +241,13 @@ function SignalsView() {
                 {s.liquidity_warning && (
                   <div className="vx-scan-liqwarn">⚠ {s.liquidity_warning}</div>
                 )}
-              </Link>
+                <div className="vx-scan-take">
+                  <span className="vx-muted">📈 Click to chart</span>
+                  <Link to={tradeUrl(normalizeSignal(s))} onClick={(e) => e.stopPropagation()}>
+                    Take {s.direction} →
+                  </Link>
+                </div>
+              </div>
             );
           })}
           {!scanning && signals.length === 0 && (

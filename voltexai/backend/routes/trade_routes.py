@@ -33,6 +33,8 @@ class OrderIn(BaseModel):
     qty: float = Field(gt=0)
     type: str = Field(default="market", pattern="^(market|limit)$")
     limit_price: float | None = Field(default=None, gt=0)
+    stop_loss: float | None = Field(default=None, gt=0)
+    take_profit: float | None = Field(default=None, gt=0)
     note: str | None = Field(default=None, max_length=255)
 
 
@@ -104,9 +106,12 @@ async def place_order(data: OrderIn, user: User = Depends(get_current_user),
                 "Submit your details at /api/kyc/submit.")
     if data.type == "limit" and not data.limit_price:
         raise HTTPException(400, "limit_price is required for limit orders")
+    if data.type == "limit" and (data.stop_loss or data.take_profit):
+        raise HTTPException(400, "Stop loss and take profit attach to market orders only")
     return await get_broker().place_order(
         db, user, symbol=data.symbol, side=data.side, qty=data.qty,
         order_type=data.type, limit_price=data.limit_price, note=data.note,
+        stop_loss=data.stop_loss, take_profit=data.take_profit,
     )
 
 
