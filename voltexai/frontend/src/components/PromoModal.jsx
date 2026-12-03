@@ -1,14 +1,32 @@
-// src/components/PromoModal.jsx — Investing.com-style conversion CTA.
+// src/components/PromoModal.jsx — conversion CTA with live platform numbers.
 // Full-screen promo shown once per session, remembered, dismissible.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { subscribersService } from "../services/hub";
+
+// Real numbers only: registered traders, countries and the closed VIP signal record.
+function proofLine(s) {
+  if (!s) return "";
+  const parts = [];
+  if (s.users > 0) parts.push(`${s.users.toLocaleString()} registered ${s.users === 1 ? "trader" : "traders"}`);
+  if (s.countries > 1) parts.push(`${s.countries} countries`);
+  if (s.signals_closed > 0 && s.signal_win_rate !== null) {
+    parts.push(`${s.signal_win_rate}% win rate on ${s.signals_closed} closed VIP signals`);
+  }
+  return parts.join(" · ");
+}
 
 const KEY = "vx_promo_seen_v1";
 
 export function PromoModal() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    if (open) subscribersService.live().then((r) => setStats(r.stats)).catch(() => {});
+  }, [open]);
 
   useEffect(() => {
     let seen = false;
@@ -37,10 +55,11 @@ export function PromoModal() {
           <b> A+ signals</b> — with entries, SL, TP1–TP4 and live management.
         </p>
 
-        <div className="vx-promo-rating">
-          <span className="vx-stars">★★★★★</span>
-          <span className="vx-muted">4.8/5 · 48,000+ traders across 27 countries</span>
-        </div>
+        {proofLine(stats) && (
+          <div className="vx-promo-rating">
+            <span className="vx-muted">{proofLine(stats)}</span>
+          </div>
+        )}
 
         <ul className="vx-promo-list">
           <li>🔥 A+ setups only — weak signals auto-rejected</li>

@@ -14,15 +14,18 @@ from pydantic import BaseModel, EmailStr, Field
 
 from ..data import company as company_data
 from ..data import eas as eas_data
-from ..services import subscribers_service
+from ..services import platform_stats
+from ..database import get_db
+from fastapi import Depends
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["company"])
 
 
 @router.get("/api/live/subscribers")
-def live_subscribers():
-    return subscribers_service.snapshot()
+def live_subscribers(db: Session = Depends(get_db)):
+    return platform_stats.live_counter(db)
 
 
 @router.get("/api/eas")
@@ -33,8 +36,8 @@ _SITE = "https://voltexai.app"
 
 
 @router.get("/api/company")
-def company():
-    return company_data.content()
+def company(db: Session = Depends(get_db)):
+    return company_data.content(platform_stats.snapshot(db))
 
 
 class ApplyIn(BaseModel):

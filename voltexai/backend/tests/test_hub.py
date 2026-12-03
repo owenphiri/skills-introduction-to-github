@@ -116,10 +116,18 @@ def test_socials_include_tiktok_youtube(client):
 
 
 def test_live_subscribers(client):
+    from backend.database import SessionLocal
+    from backend.models import User
+    from backend.services import platform_stats
+    platform_stats._CACHE["data"] = None
+    db = SessionLocal()
+    real = db.query(User).count()
+    db.close()
     d = client.get("/api/live/subscribers").json()
-    assert d["total"] > 40000 and d["per_min"] > 0
-    assert len(d["regions"]) >= 4 and d["recent"]
-    assert d["countries"] >= 20
+    # the counter is the real number of accounts, not a seeded figure
+    assert d["total"] == real
+    assert "per_min" not in d
+    assert sum(r["count"] for r in d["regions"]) <= real
 
 
 def test_brokers_include_vantage(client):

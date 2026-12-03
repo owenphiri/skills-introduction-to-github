@@ -1,35 +1,11 @@
 """
-Voltex social proof & testimonials.
-Powers the bottom-left activity toasts and the Success Stories page.
+Voltex testimonials for the Success Stories page.
 
-NOTE FOR OPERATORS: the personas below are REPRESENTATIVE marketing samples, not
-real named customers. The live proof feed prefers REAL recent platform activity
-(e.g. contest entries) and falls back to these samples so the widget is never empty.
-Replace samples with genuine, consented testimonials before relying on them in
-regulated advertising.
+NOTE FOR OPERATORS: these testimonials are REPRESENTATIVE samples, not real named
+customers. Replace them with genuine, consented testimonials before relying on
+them in advertising. Platform numbers come from services/platform_stats.
 """
 from __future__ import annotations
-
-# (first name, country, city) personas for the activity feed
-PERSONAS = [
-    ("Chanda", "Zambia", "Lusaka"), ("Amara", "Nigeria", "Lagos"),
-    ("Wanjiru", "Kenya", "Nairobi"), ("Kwame", "Ghana", "Accra"),
-    ("Thandiwe", "South Africa", "Johannesburg"), ("Musa", "Uganda", "Kampala"),
-    ("Zola", "South Africa", "Cape Town"), ("Ibrahim", "Nigeria", "Abuja"),
-    ("Neo", "Botswana", "Gaborone"), ("Fatou", "Senegal", "Dakar"),
-    ("James", "United Kingdom", "London"), ("Sofia", "Portugal", "Lisbon"),
-    ("Diego", "Mexico", "Mexico City"), ("Aisha", "UAE", "Dubai"),
-    ("Ravi", "India", "Mumbai"), ("Mateus", "Brazil", "São Paulo"),
-    ("Chloe", "Canada", "Toronto"), ("Yuki", "Japan", "Tokyo"),
-    ("Tariq", "Tanzania", "Dar es Salaam"), ("Lerato", "Zambia", "Kitwe"),
-]
-
-COURSES = [
-    "SMC Masterclass Bundle", "Trader Mindset Program", "Candlesticks Decoded",
-    "Market Structure Mastery", "Liquidity, Order Blocks & FVGs",
-    "Risk Management That Keeps You Alive", "Crypto Futures & Perps",
-    "Elite Plan", "Trader Plan", "Voltex Risk Guard EA",
-]
 
 TESTIMONIALS = [
     {"name": "Chanda M.", "country": "Zambia", "role": "Funded trader",
@@ -56,11 +32,4 @@ TESTIMONIALS = [
      "avatar": "T", "rating": 5,
      "quote": "The Academy explains candlesticks and market structure so simply. "
               "First time trading has actually made sense to me."},
-]
-
-STAT_HIGHLIGHTS = [
-    {"value": "14+", "label": "Countries"},
-    {"value": "38%", "label": "Avg. AUM growth (illustrative)"},
-    {"value": "4.8/5", "label": "Learner rating"},
-    {"value": "24/7", "label": "AI mentor uptime"},
 ]

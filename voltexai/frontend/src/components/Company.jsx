@@ -28,7 +28,7 @@ export function GlobalStrip({ presence }) {
   return (
     <section className="vx-global">
       <div className="vx-global-stat"><b>{presence.countries}</b><span>Countries</span></div>
-      <div className="vx-global-stat"><b>{presence.traders}</b><span>Traders</span></div>
+      <div className="vx-global-stat"><b>{Number(presence.traders || 0).toLocaleString()}</b><span>Registered traders</span></div>
       <div className="vx-global-regions">
         {presence.regions.map((r) => (
           <div key={r.name} className="vx-global-region">

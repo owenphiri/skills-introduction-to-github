@@ -7,6 +7,7 @@ import { geoService } from "../services/ecosystem";
 import { useAuth } from "../contexts/AuthContext";
 import { Testimonials } from "../components/Testimonials";
 import { useI18n } from "../i18n";
+import { subscribersService } from "../services/hub";
 
 const PRICING_FAQ = [
   { q: "Is there really a free plan?",
@@ -40,6 +41,8 @@ export default function Pricing() {
   const { user } = useAuth();
   const { t } = useI18n();
   const [plans, setPlans] = useState([]);
+  const [live, setLive] = useState(null);      // real platform numbers
+  useEffect(() => { subscribersService.live().then((r) => setLive(r.stats)).catch(() => {}); }, []);
   const [coins, setCoins] = useState(null);
   const [geo, setGeo] = useState(null);
   const [currency, setCurrency] = useState("USD");
@@ -186,10 +189,15 @@ export default function Pricing() {
         )}
 
         <div className="vx-pricing-trust">
-          <span className="vx-trust-stars" aria-hidden="true">★★★★★</span>
-          <span className="vx-trust-text">
-            <b>4.8/5</b> from traders in <b>14+ countries</b>
-          </span>
+          {live?.users > 0 && (
+            <span className="vx-trust-text">
+              <b>{live.users.toLocaleString()}</b> registered {live.users === 1 ? "trader" : "traders"}
+              {live.countries > 1 && <> in <b>{live.countries} countries</b></>}
+              {live.signals_closed > 0 && live.signal_win_rate !== null && (
+                <> · <b>{live.signal_win_rate}%</b> win rate on {live.signals_closed} closed VIP signals</>
+              )}
+            </span>
+          )}
           {billing?.discount_pct ? (
             annual ? (
               <span className="vx-trust-chip is-on">✓ Saving {billing.discount_pct}% with annual</span>
