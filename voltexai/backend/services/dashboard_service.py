@@ -13,7 +13,7 @@ from ..data import sessions as sessions_data
 from ..data.academy import academy_overview
 from ..data.products import PRODUCTS, SOCIALS
 from ..data.community import SEED_POSTS
-from ..data.social import STAT_HIGHLIGHTS
+from . import platform_stats
 from ..models import Post
 
 
@@ -32,7 +32,7 @@ def snapshot(db: Session) -> dict:
     sess = sessions_data.sessions_status()
     ac = academy_overview()
 
-    posts_count = db.query(Post).count() + len(SEED_POSTS)
+    posts_count = db.query(Post).count()
     open_now = len(sess["open_now"])
 
     kpis = [
@@ -74,7 +74,7 @@ def snapshot(db: Session) -> dict:
     return {
         "kpis": kpis,
         "analytics": analytics,
-        "highlights": STAT_HIGHLIGHTS,
+        "highlights": platform_stats.highlights(db),
         "marquee": {"movers": movers, "wins": wins},
         "socials": SOCIALS,
         "utc_time": sess["utc_time"],

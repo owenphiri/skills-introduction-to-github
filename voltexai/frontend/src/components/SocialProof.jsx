@@ -1,10 +1,17 @@
-// src/components/SocialProof.jsx — bottom-left activity toasts (course sales,
-// leaderboard finishes, signups) that cycle across all pages. Dismissible.
+// src/components/SocialProof.jsx — bottom-left toasts of REAL recent activity
+// (sign-ups by country, competition entries, closed VIP signals). Shows nothing
+// when there is no activity; traders are never named. Dismissible.
 import { useEffect, useRef, useState } from "react";
 import { socialService } from "../services/social";
 
-const ICONS = { purchase: "🎓", leaderboard: "🏆", signup: "⚡" };
-const VERB = { purchase: "just", leaderboard: "", signup: "just" };
+const ICONS = { leaderboard: "🏆", signup: "⚡", signal: "🎯" };
+
+function ago(s) {
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+}
 
 export function SocialProof() {
   const [events, setEvents] = useState([]);
@@ -48,9 +55,9 @@ export function SocialProof() {
     <div className={`vx-proof ${show ? "in" : ""}`} role="status" aria-live="polite">
       <span className="vx-proof-icon">{ICONS[e.type] || "✨"}</span>
       <div className="vx-proof-body">
-        <p><b>{e.name}</b> from {e.location}</p>
-        <p className="vx-proof-detail">{VERB[e.type] ? `${VERB[e.type]} ` : ""}{e.detail}</p>
-        <small>{e.mins_ago} min ago · <span className="vx-proof-verified">⚡ VoltexAI</span></small>
+        <p><b>{e.title}</b></p>
+        <p className={`vx-proof-detail ${e.type === "signal" ? (e.win ? "vx-up" : "vx-down") : ""}`}>{e.detail}</p>
+        <small>{ago(e.ago_s)} · <span className="vx-proof-verified">✓ Live platform data</span></small>
       </div>
       <button className="vx-proof-close" aria-label="dismiss"
         onClick={() => { try { sessionStorage.setItem("vx_proof_off", "1"); } catch {} setDismissed(true); }}>

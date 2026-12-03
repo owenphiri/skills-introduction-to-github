@@ -28,8 +28,7 @@ CARDINAL_PHRASES = [
 
 # "Across the globe" — regional footprint.
 GLOBAL_PRESENCE = {
-    "countries": 27,
-    "traders": "48,000+",
+    # countries and traders are filled from the database by content()
     "regions": [
         {"name": "Southern Africa", "flag": "🌍", "hubs": ["Lusaka", "Johannesburg", "Harare", "Gaborone"]},
         {"name": "East Africa", "flag": "🌍", "hubs": ["Nairobi", "Dar es Salaam", "Kampala", "Kigali"]},
@@ -48,8 +47,8 @@ ABOUT = {
         "trader with the right tools can compete with anyone on earth.",
         "We built the operating system for that trader — live markets, AI "
         "signals, chart vision, an academy and managed alpha — all in one place.",
-        "Today VoltexAI spans 27 countries and is bridging the gap between "
-        "African talent and global financial opportunity.",
+        "VoltexAI is bridging the gap between African talent and global "
+        "financial opportunity.",
     ],
     "values": [
         {"icon": "🛡️", "title": "Safety first", "desc": "Risk management is the product. We teach survival before profit."},
@@ -138,8 +137,6 @@ PRESS = {
     "releases": [
         {"id": "pr-summit-2026", "date": "2026-05-14", "title": "VoltexAI Global Summit lands in Dubai",
          "summary": "Prop firms, brokers and investors gather for the platform's first global edition.", "tag": "Events"},
-        {"id": "pr-27-countries", "date": "2026-03-02", "title": "VoltexAI crosses 27 countries",
-         "summary": "The African trading OS surpasses 48,000 traders across the continent and diaspora.", "tag": "Growth"},
         {"id": "pr-vision", "date": "2026-01-20", "title": "Voltex Vision brings chart analysis to any screenshot",
          "summary": "New AI reads market structure, liquidity and order blocks from a single image.", "tag": "Product"},
     ],
@@ -266,9 +263,12 @@ SITEMAP = [
 ]
 
 
-def content() -> dict:
+def content(stats: dict | None = None) -> dict:
+    stats = stats or {}
+    presence = {**GLOBAL_PRESENCE, "countries": stats.get("countries", 0),
+                "traders": stats.get("users", 0)}
     return {
-        "mission": MISSION, "phrases": CARDINAL_PHRASES, "global": GLOBAL_PRESENCE,
+        "mission": MISSION, "phrases": CARDINAL_PHRASES, "global": presence,
         "about": ABOUT, "services": SERVICES, "futures": FUTURES_COMING_SOON,
         "careers": CAREERS, "csr": CSR, "foundation": FOUNDATION,
         "press": PRESS, "tv": TV_SHOWS, "youtube": YOUTUBE, "media": MEDIA, "podcast": PODCASTS,

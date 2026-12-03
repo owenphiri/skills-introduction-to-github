@@ -64,7 +64,32 @@ def test_competition_join_requires_auth(client):
 def test_social_testimonials_and_proof(client):
     t = client.get("/api/social/testimonials").json()
     assert len(t["testimonials"]) >= 3 and t["stats"]
+    assert not any("4.8" in s["value"] for s in t["stats"])
     p = client.get("/api/social/proof").json()
-    assert p["count"] > 0
-    ev = p["events"][0]
-    assert {"type", "name", "location", "detail"} <= set(ev)
+    assert p["count"] == len(p["events"])
+    for ev in p["events"]:
+        # real events only, and they never name a trader
+        assert {"type", "title", "detail", "ago_s"} <= set(ev)
+        assert "name" not in ev
+
+
+def test_proof_feed_reports_a_real_signup_without_a_name(client):
+    import uuid
+    from backend.database import SessionLocal
+    from backend.models import User, UserRole
+    db = SessionLocal()
+    db.add(User(email=f"p_{uuid.uuid4().hex[:8]}@t.io", password_hash="x",
+                full_name="Private Person", role=UserRole.USER, country="zambia"))
+    db.commit()
+    db.close()
+    events = client.get("/api/social/proof").json()["events"]
+    assert any(e["type"] == "signup" and e["detail"] == "from Zambia" for e in events)
+    assert all("Private" not in str(e) for e in events)
+
+
+def test_company_presence_uses_real_counts(client):
+    from backend.services import platform_stats
+    platform_stats._CACHE["data"] = None
+    g = client.get("/api/company").json()["global"]
+    assert isinstance(g["traders"], int) and isinstance(g["countries"], int)
+    assert g["traders"] < 48000

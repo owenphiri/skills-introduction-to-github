@@ -1,5 +1,6 @@
-// src/components/SubscriberTracker.jsx — live global subscriber counter.
-// Polls /api/live/subscribers and ticks up smoothly between polls using per_min.
+// src/components/SubscriberTracker.jsx — live trader counter.
+// Polls /api/live/subscribers: the real number of accounts, grouped by region.
+// It only moves when someone actually signs up.
 import { useEffect, useRef, useState } from "react";
 import { subscribersService } from "../services/hub";
 
@@ -25,6 +26,13 @@ function useCountUp(target) {
   return val;
 }
 
+function agoLabel(s) {
+  if (s < 90) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+}
+
 export function SubscriberTracker({ compact = false }) {
   const [d, setD] = useState(null);
   const [target, setTarget] = useState(0);
@@ -36,11 +44,9 @@ export function SubscriberTracker({ compact = false }) {
       setD(r); setTarget(r.total);
     }).catch(() => {});
     load();
-    const poll = setInterval(load, 20000);
-    // smooth optimistic ticks between polls (per_min ~ fractions/sec)
-    const tick = setInterval(() => setTarget((t) => t + (d?.per_min ? Math.max(1, Math.round(d.per_min)) : 1)), 12000);
-    return () => { alive = false; clearInterval(poll); clearInterval(tick); };
-  }, [d?.per_min]);
+    const poll = setInterval(load, 60000);
+    return () => { alive = false; clearInterval(poll); };
+  }, []);
 
   const shown = useCountUp(target);
   if (!d) return null;
@@ -48,30 +54,33 @@ export function SubscriberTracker({ compact = false }) {
   return (
     <section className={`vx-subtrack ${compact ? "compact" : ""}`}>
       <div className="vx-subtrack-main">
-        <span className="vx-live-badge">● LIVE</span>
+        <span className="vx-live-badge">● REAL-TIME</span>
         <div>
           <div className="vx-subtrack-count">{shown.toLocaleString()}</div>
-          <div className="vx-subtrack-label">traders on VoltexAI across {d.countries} countries</div>
+          <div className="vx-subtrack-label">
+            registered traders{d.countries ? ` across ${d.countries} ${d.countries === 1 ? "country" : "countries"}` : ""}
+            {d.week > 0 && <> · {d.week.toLocaleString()} joined this week</>}
+          </div>
         </div>
       </div>
       {!compact && (
         <>
-          <div className="vx-subtrack-regions">
+          {d.regions.length > 0 && <div className="vx-subtrack-regions">
             {d.regions.map((r) => (
               <div key={r.name} className="vx-subtrack-region">
                 <span>{r.flag} {r.name}</span>
                 <b>{r.count.toLocaleString()}</b>
               </div>
             ))}
-          </div>
-          <div className="vx-subtrack-recent">
+          </div>}
+          {d.recent.length > 0 && <div className="vx-subtrack-recent">
             {d.recent.slice(0, 4).map((j, i) => (
               <div key={i} className="vx-subtrack-join">
-                <span>{j.flag}</span> New trader from <b>{j.city}, {j.country}</b>
-                <small>{j.ago_s}s ago</small>
+                New trader{j.country ? <> from <b>{j.country}</b></> : " joined"}
+                <small>{agoLabel(j.ago_s)}</small>
               </div>
             ))}
-          </div>
+          </div>}
         </>
       )}
     </section>
