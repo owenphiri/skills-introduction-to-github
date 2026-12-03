@@ -1,6 +1,7 @@
 // src/App.jsx
 // VoltexAI - Top-level router + AuthProvider wrap.
 
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "./i18n";
 import { BrandProvider } from "./contexts/BrandContext";
@@ -76,6 +77,8 @@ import Reset from "./pages/Reset";
 import Pricing from "./pages/Pricing";
 import Account from "./pages/Account";
 import Terminal from "./pages/Terminal";
+// Copilot pulls in the charting library, so it loads on demand.
+const Copilot = lazy(() => import("./pages/Copilot"));
 import Trade from "./pages/Trade";
 import Reconciliation from "./pages/Reconciliation";
 import Verify from "./pages/Verify";
@@ -157,6 +160,16 @@ export default function App() {
           <Route path="/pricing" element={<Pricing />} />
 
           {/* Protected */}
+          <Route
+            path="/copilot"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="vx-container vx-muted">Loading the Copilot…</div>}>
+                  <Copilot />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/terminal"
             element={

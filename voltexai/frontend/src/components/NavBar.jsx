@@ -9,6 +9,7 @@ import { LiveTicker } from "./LiveTicker";
 
 const LINKS = [
   { to: "/dashboard", key: "nav.dashboard" },
+  { to: "/copilot", key: "nav.copilot" },
   { to: "/markets", key: "nav.markets" },
   { to: "/signals", key: "nav.signals" },
   { to: "/pro-signals", key: "nav.signalsPro" },

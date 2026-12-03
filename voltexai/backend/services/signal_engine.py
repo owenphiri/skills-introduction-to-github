@@ -118,13 +118,18 @@ def _grade(confidence: int) -> str:
     return "C"
 
 
-def generate(symbol: str, timeframe: str = "M15") -> dict:
+def generate(symbol: str, timeframe: str = "M15",
+             candles: list[dict] | None = None) -> dict:
+    """Score a setup. With `candles` (e.g. real vendor candles from
+    live_analysis.fetch_candles) the engine reads those; without them it uses the
+    reproducible synthetic feed, as before."""
     symbol = symbol.upper()
     inst = market_service.get_instrument(symbol)
     if not inst:
         return {"symbol": symbol, "error": "unknown instrument"}
 
-    candles = market_service.get_candles(symbol, timeframe, 200)
+    if candles is None:
+        candles = market_service.get_candles(symbol, timeframe, 200)
     if len(candles) < 60:
         return {"symbol": symbol, "direction": "NO_TRADE",
                 "reason": "insufficient data"}
@@ -223,7 +228,7 @@ def generate(symbol: str, timeframe: str = "M15") -> dict:
         tp1, tp2, tp3 = entry - risk, entry - 2 * risk, entry - 3 * risk
 
     rr1 = round(abs(tp1 - entry) / risk, 2) if risk else 0
-    liq = _liquidity_block(symbol, timeframe, direction)
+    liq = _liquidity_block(symbol, timeframe, direction, candles)
     return {
         "symbol": symbol, "display": inst["display"],
         "asset_class": inst["asset_class"], "timeframe": timeframe,
@@ -253,13 +258,14 @@ def generate(symbol: str, timeframe: str = "M15") -> dict:
     }
 
 
-def _liquidity_block(symbol: str, timeframe: str, direction: str) -> dict:
+def _liquidity_block(symbol: str, timeframe: str, direction: str,
+                     candles: list[dict] | None = None) -> dict:
     """Compact ICT liquidity context for a signal (draw-on-liquidity, premium/
     discount, fresh sweep, a 0-10 liquidity score and the top caution). Fails soft
     — a signal never breaks because the liquidity read is unavailable."""
     try:
         from . import liquidity
-        a = liquidity.assess(symbol, timeframe, direction)
+        a = liquidity.assess(symbol, timeframe, direction, candles=candles)
         if a.get("error"):
             return {}
         return {

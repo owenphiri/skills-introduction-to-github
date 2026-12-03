@@ -4,6 +4,7 @@ import { NavBar } from "../components/NavBar";
 import { useI18n } from "../i18n";
 import { Footer } from "../components/Footer";
 import { patternsService } from "../services/hub";
+import { TradingViewChart } from "../components/TradingViewChart";
 
 const SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "BTCUSD", "ETHUSD", "NAS100", "US30", "SPX500"];
 const TFS = ["M5", "M15", "M30", "H1", "H4", "D1"];
@@ -114,6 +115,7 @@ export default function Patterns() {
     return () => { alive = false; };
   }, [symbol]);
 
+  const [chartView, setChartView] = useState("pattern");
   const p = d?.pattern, pl = d?.plan;
   const fmt = (v) => (d ? Number(v).toFixed(d.decimals) : v);
 
@@ -154,7 +156,14 @@ export default function Patterns() {
               </div>
             </div>
 
-            <Chart data={d} />
+            <div className="vx-cp-seg vx-pat-view">
+              {[["pattern", "Pattern geometry"], ["tradingview", "TradingView"]].map(([v, l]) => (
+                <button key={v} className={v === chartView ? "active" : ""} onClick={() => setChartView(v)}>{l}</button>
+              ))}
+            </div>
+            {chartView === "pattern" ? <Chart data={d} /> : (
+              <TradingViewChart symbol={d.symbol} timeframe={d.timeframe} preset="structure" height={480} />
+            )}
 
             <div className="vx-pat-plan">
               {[["Entry", pl.entry, "entry"], ["Stop Loss", pl.sl, "sl"], ["Break-even", pl.be, "be"],

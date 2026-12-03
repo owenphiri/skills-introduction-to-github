@@ -5,12 +5,14 @@ import { NavBar } from "../components/NavBar";
 import { Footer } from "../components/Footer";
 import { Discussion } from "../components/Discussion";
 import { signalsService } from "../services/signals";
+import { TradingViewChart } from "../components/TradingViewChart";
 
 const SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "XAGUSD", "BTCUSD", "ETHUSD", "NAS100", "US30", "SPX500"];
 const MODES = [
   ["day", "Day trading", "D1 → 1H"],
   ["intraday", "Intraday", "4H → 15M"],
 ];
+const MODE_TF = { day: ["D1", "H1"], intraday: ["H4", "M15"] };
 
 function Tf({ tf, direction, grade }) {
   const cls = direction === "LONG" ? "up" : direction === "SHORT" ? "down" : "flat";
@@ -77,6 +79,27 @@ export default function TopDown() {
               {trade && <span className="vx-td-grade-big">Grade {d.grade}</span>}
             </div>
 
+            {d.data_source && (
+              <p className="vx-td-src">
+                <span className={`vx-src-badge ${d.data_source.includes("synthetic") ? "sim" : "live"}`}>
+                  {d.data_source.includes("synthetic") ? "Simulated feed" : `Live data · ${d.data_source}`}
+                </span>
+                <span className="vx-muted">{d.data_note}</span>
+              </p>
+            )}
+
+            <section className="vx-td-tv">
+              <div className="vx-td-tv-grid">
+                {MODE_TF[mode].map((tf, i) => (
+                  <div key={tf} className="vx-td-tv-cell">
+                    <span className="vx-eyebrow">{i === 0 ? `${tf} · bias` : `${tf} · entry`} — TradingView</span>
+                    <TradingViewChart symbol={symbol} timeframe={tf}
+                      preset={i === 0 ? "trend" : "momentum"} height={380} compact />
+                  </div>
+                ))}
+              </div>
+            </section>
+
             <div className="vx-td-flow">
               <Tf tf={`${d.bias.timeframe} bias`} direction={d.bias.direction} grade={d.bias.grade} />
               <span className="vx-td-arrow">→</span>
@@ -117,8 +140,8 @@ export default function TopDown() {
         )}
         <p className="vx-fineprint">
           {loading ? "Updating… " : ""}Top-down analysis is educational, not financial advice.
-          Confirm on your own chart and manage risk. Want the AI write-up?{" "}
-          <Link className="vx-inline-link" to="/terminal">Open the AI Terminal →</Link>
+          Confirm on your own chart and manage risk. Want Claude to walk through it with you?{" "}
+          <Link className="vx-inline-link" to="/copilot">Open the AI Copilot →</Link>
         </p>
       </main>
       <Footer />

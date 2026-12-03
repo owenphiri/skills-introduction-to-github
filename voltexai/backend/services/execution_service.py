@@ -32,6 +32,12 @@ from . import market_service as mkt
 logger = logging.getLogger(__name__)
 
 
+def _price_dp(symbol: str) -> int:
+    """Decimal places for a broker price string (matches the market feed)."""
+    from .market_service import _dp
+    return _dp(symbol.upper())
+
+
 # ============================================================
 #  Internal paper broker (DB-backed, safe default)
 # ============================================================
@@ -126,7 +132,9 @@ class PaperBroker:
     async def place_order(self, db: Session, user: User, symbol: str, side: str,
                           qty: float, order_type: str = "market",
                           limit_price: float | None = None,
-                          note: str | None = None) -> dict:
+                          note: str | None = None,
+                          stop_loss: float | None = None,
+                          take_profit: float | None = None) -> dict:
         symbol = symbol.upper()
         inst = get_instrument(symbol)
         if not inst:
@@ -339,13 +347,22 @@ class AlpacaBroker:
     async def place_order(self, db: Session, user: User, symbol: str, side: str,
                           qty: float, order_type: str = "market",
                           limit_price: float | None = None,
-                          note: str | None = None) -> dict:
+                          note: str | None = None,
+                          stop_loss: float | None = None,
+                          take_profit: float | None = None) -> dict:
         body = {
             "symbol": self._sym(symbol), "qty": str(qty), "side": side.lower(),
             "type": order_type.lower(), "time_in_force": "gtc",
         }
         if order_type.lower() == "limit":
             body["limit_price"] = str(limit_price)
+        inst = get_instrument(symbol.upper()) or {}
+        # Alpaca brackets need whole-share stock orders (no crypto, no fractions).
+        if (stop_loss and take_profit and inst.get("asset_class") == "stocks"
+                and float(qty).is_integer()):
+            body.update(order_class="bracket",
+                        take_profit={"limit_price": str(take_profit)},
+                        stop_loss={"stop_price": str(stop_loss)})
         o = await self._req("POST", "/v2/orders", json=body)
         return self._order_dict(o)
 
@@ -472,13 +489,20 @@ class OandaBroker:
     async def place_order(self, db: Session, user: User, symbol: str, side: str,
                           qty: float, order_type: str = "market",
                           limit_price: float | None = None,
-                          note: str | None = None) -> dict:
+                          note: str | None = None,
+                          stop_loss: float | None = None,
+                          take_profit: float | None = None) -> dict:
         units = qty if side.lower() == "buy" else -qty
         order = {"instrument": self._inst(symbol), "units": str(units)}
         if order_type.lower() == "limit":
             order.update(type="LIMIT", price=str(limit_price), timeInForce="GTC")
         else:
             order.update(type="MARKET", timeInForce="FOK", positionFill="DEFAULT")
+        dp = _price_dp(symbol)
+        if stop_loss:
+            order["stopLossOnFill"] = {"price": f"{stop_loss:.{dp}f}", "timeInForce": "GTC"}
+        if take_profit:
+            order["takeProfitOnFill"] = {"price": f"{take_profit:.{dp}f}"}
         resp = await self._req("POST", f"/v3/accounts/{self.account}/orders",
                                json={"order": order})
         return self._order_dict(resp, symbol)
@@ -648,10 +672,13 @@ class RoutingBroker:
     async def place_order(self, db: Session, user: User, symbol: str, side: str,
                           qty: float, order_type: str = "market",
                           limit_price: float | None = None,
-                          note: str | None = None) -> dict:
+                          note: str | None = None,
+                          stop_loss: float | None = None,
+                          take_profit: float | None = None) -> dict:
         vname, vb = self._venue(symbol)
         o = await vb.place_order(db, user, symbol, side, qty, order_type,
-                                 limit_price, note)
+                                 limit_price, note, stop_loss=stop_loss,
+                                 take_profit=take_profit)
         return {**o, "venue": vname, "id": f"{vname}:{o['id']}"}
 
     async def cancel_order(self, db: Session, user: User, order_id) -> dict:

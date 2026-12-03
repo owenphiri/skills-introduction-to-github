@@ -65,9 +65,11 @@ def quality(asset_class: str = Query("all"),
 
 
 @router.get("/topdown/{symbol}")
-def topdown_analysis(symbol: str, mode: str = Query("day", pattern="^(day|intraday)$")):
-    """Top-down multi-timeframe read: HTF bias → LTF entry, one clear verdict."""
-    res = topdown.analyze(symbol, mode)
+async def topdown_analysis(symbol: str, mode: str = Query("day", pattern="^(day|intraday)$")):
+    """Top-down multi-timeframe read: HTF bias → LTF entry, one clear verdict.
+    Uses real vendor candles when a market-data key is set (see data_source)."""
+    from ..services import live_analysis
+    res = await live_analysis.top_down(symbol, mode)
     if res.get("error"):
         raise HTTPException(404, res["error"])
     return res

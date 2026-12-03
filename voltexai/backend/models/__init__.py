@@ -17,8 +17,10 @@ from .coin import CoinTransaction, CoinEntryKind
 from .realestate import RealEstateInterest
 from .result import ResultPost
 from .mailing import NewsletterSubscriber, EmailLog, Campaign
+from .copilot import TradeProposal
 
 __all__ = [
+    "TradeProposal",
     "NewsletterSubscriber", "EmailLog", "Campaign",
     "RealEstateInterest", "ResultPost",
     "CoinTransaction", "CoinEntryKind",
