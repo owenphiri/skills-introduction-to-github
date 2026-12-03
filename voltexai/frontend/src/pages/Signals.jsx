@@ -6,6 +6,8 @@ import { Discussion } from "../components/Discussion";
 import { useI18n } from "../i18n";
 import { signalsService } from "../services/signals";
 import { proSignalsService } from "../services/hub";
+import { ChartDesk } from "../components/ChartDesk";
+import { normalizeSignal, tradeUrl } from "../lib/signals";
 
 const CLASSES = ["all", "forex", "metals", "energy", "indices", "crypto", "stocks"];
 const TFS = ["M5", "M15", "M30", "H1", "H4"];
@@ -23,7 +25,7 @@ function gradeClass(g) {
   return g === "A+" ? "aplus" : g === "A" ? "a" : g === "B" ? "b" : "c";
 }
 
-function SignalCard({ s }) {
+function SignalCard({ s, selected, onChart }) {
   const long = s.direction === "LONG";
   const [why, setWhy] = useState(null);   // null | "loading" | {text, ai}
   const [discuss, setDiscuss] = useState(false);
@@ -38,7 +40,7 @@ function SignalCard({ s }) {
     }
   }
   return (
-    <div className={`vx-signal-card vx-signal-card--${long ? "long" : "short"}`}>
+    <div className={`vx-signal-card vx-signal-card--${long ? "long" : "short"} ${selected ? "selected" : ""}`}>
       <div className="vx-signal-top">
         <div>
           <b className="vx-signal-symbol">{s.symbol}</b>
@@ -65,15 +67,15 @@ function SignalCard({ s }) {
       </div>
       <div className="vx-signal-foot">
         <span className="vx-muted">{s.session} · {s.timeframe}</span>
+        <button className="vx-card-chart-btn" onClick={onChart}>📈 Chart</button>
         <button className="vx-inline-link vx-why-btn" onClick={explain}>
           {why === "loading" ? "Thinking…" : "Why this trade?"}
         </button>
         <button className="vx-inline-link" onClick={() => setDiscuss((v) => !v)}>
           💬 Discuss
         </button>
-        <Link className="vx-inline-link"
-          to={`/trade?symbol=${s.symbol}&side=${long ? "buy" : "sell"}`}>
-          Trade {s.direction} →
+        <Link className="vx-inline-link" to={tradeUrl(normalizeSignal(s))}>
+          Take {s.direction} →
         </Link>
       </div>
       {why && why !== "loading" && (
@@ -103,6 +105,7 @@ export default function Signals() {
   const [signals, setSignals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [perf, setPerf] = useState(null);
+  const [picked, setPicked] = useState(null);    // "SYMBOL-TF" of the charted signal
 
   useEffect(() => {
     proSignalsService.performance().then(setPerf).catch(() => {});
@@ -113,13 +116,23 @@ export default function Signals() {
     const load = () => {
       setLoading(true);
       signalsService.scan({ assetClass, timeframe, minConfidence })
-        .then((d) => { if (alive) { setSignals(d.signals); setLoading(false); } })
+        .then((d) => {
+          if (!alive) return;
+          setSignals(d.signals);
+          setLoading(false);
+          // keep the chart on one signal across refreshes instead of jumping to the new #1
+          const top = d.signals[0];
+          if (top) setPicked((p) => p || `${top.symbol}-${top.timeframe}`);
+        })
         .catch(() => alive && setLoading(false));
     };
     load();
     const t = setInterval(load, 8000);
     return () => { alive = false; clearInterval(t); };
   }, [assetClass, timeframe, minConfidence]);
+
+  // chart the picked signal while it is still on the board, else the strongest one
+  const active = signals.find((s) => `${s.symbol}-${s.timeframe}` === picked) || signals[0] || null;
 
   return (
     <div className="vx-page">
@@ -173,8 +186,18 @@ export default function Signals() {
             confidence threshold or check back next session.
           </div>
         )}
+        {active && (
+          <ChartDesk signal={active} eyebrow="Engine signal · TradingView chart" height={460} />
+        )}
+
         <div className="vx-signal-grid">
-          {signals.map((s) => <SignalCard key={`${s.symbol}-${s.timeframe}`} s={s} />)}
+          {signals.map((s) => {
+            const k = `${s.symbol}-${s.timeframe}`;
+            return (
+              <SignalCard key={k} s={s} selected={active === s}
+                onChart={() => { setPicked(k); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+            );
+          })}
         </div>
 
         <p className="vx-fineprint">

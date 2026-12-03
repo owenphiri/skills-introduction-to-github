@@ -61,6 +61,9 @@ class Position(Base):
     symbol = Column(String(20), index=True, nullable=False)
     qty = Column(Float, default=0.0, nullable=False)          # signed: + long, - short
     avg_price = Column(Float, default=0.0, nullable=False)
+    # Paper-broker bracket: closed automatically when the price reaches either level.
+    stop_loss = Column(Float, nullable=True)
+    take_profit = Column(Float, nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     account = relationship("BrokerAccount", back_populates="positions")

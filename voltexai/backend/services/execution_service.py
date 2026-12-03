@@ -41,6 +41,24 @@ def _price_dp(symbol: str) -> int:
 # ============================================================
 #  Internal paper broker (DB-backed, safe default)
 # ============================================================
+FLEET_NOTE_PREFIX = "fleet#"
+
+
+def _check_bracket(side: str, price: float, stop_loss: float | None,
+                   take_profit: float | None):
+    """Reject a stop or target on the wrong side of the entry price."""
+    for name, v in (("stop_loss", stop_loss), ("take_profit", take_profit)):
+        if v is not None and v <= 0:
+            raise HTTPException(400, f"{name} must be positive")
+    buy = side == "buy"
+    if stop_loss and (stop_loss >= price if buy else stop_loss <= price):
+        raise HTTPException(400, f"Stop loss must be {'below' if buy else 'above'} "
+                                 f"the entry price ({price}) for a {side}")
+    if take_profit and (take_profit <= price if buy else take_profit >= price):
+        raise HTTPException(400, f"Take profit must be {'above' if buy else 'below'} "
+                                 f"the entry price ({price}) for a {side}")
+
+
 class PaperBroker:
     name = "paper"
 
@@ -126,6 +144,8 @@ class PaperBroker:
                 "market_value": round(p.qty * px, 2),
                 "unrealized_pnl": round(upl, 2),
                 "unrealized_pct": round((upl / cost * 100) if cost else 0.0, 2),
+                "stop_loss": p.stop_loss,
+                "take_profit": p.take_profit,
             })
         return out
 
@@ -168,10 +188,59 @@ class PaperBroker:
                 return self._order_dict(order)
             price = limit_price
 
+        _check_bracket(side_e.value, price, stop_loss, take_profit)
         self._execute_fill(db, acc, order, price)
+        self._attach_bracket(db, acc, order, stop_loss, take_profit)
         db.commit()
         db.refresh(order)
         return self._order_dict(order)
+
+    def _attach_bracket(self, db: Session, acc: BrokerAccount, order: Order,
+                        stop_loss: float | None, take_profit: float | None):
+        """Store the order's stop/target on the resulting position.
+
+        Fleet orders are skipped: the fleet manages its own exits (trailing stops,
+        scaling in), so a fixed bracket on the netted position would fight it."""
+        pos = self._position(db, acc, order.symbol)
+        if abs(pos.qty) <= 1e-9:
+            pos.stop_loss = pos.take_profit = None
+            return
+        if (order.note or "").startswith(FLEET_NOTE_PREFIX):
+            return
+        same_way = (pos.qty > 0) == (order.side == OrderSide.BUY)
+        if same_way and (stop_loss or take_profit):
+            pos.stop_loss = stop_loss or None
+            pos.take_profit = take_profit or None
+
+    async def _check_brackets(self, db: Session, acc: BrokerAccount) -> bool:
+        """Close positions whose stop or target has been reached. Fills at the
+        current price, so a gap through the level is filled at the worse price."""
+        changed = False
+        for p in list(acc.positions):
+            if abs(p.qty) <= 1e-9 or not (p.stop_loss or p.take_profit):
+                continue
+            px = await mkt.get_price(p.symbol)
+            if px is None:
+                continue
+            long_ = p.qty > 0
+            hit_sl = p.stop_loss and (px <= p.stop_loss if long_ else px >= p.stop_loss)
+            hit_tp = p.take_profit and (px >= p.take_profit if long_ else px <= p.take_profit)
+            if not (hit_sl or hit_tp):
+                continue
+            reason = "stop loss" if hit_sl else "take profit"
+            o = Order(account_id=acc.id, symbol=p.symbol,
+                      side=OrderSide.SELL if long_ else OrderSide.BUY,
+                      type=OrderType.MARKET, qty=abs(p.qty),
+                      note=f"{reason} hit", status=OrderStatus.PENDING)
+            db.add(o)
+            db.flush()
+            try:
+                self._execute_fill(db, acc, o, px)
+            except HTTPException:
+                o.status = OrderStatus.REJECTED
+            p.stop_loss = p.take_profit = None
+            changed = True
+        return changed
 
     def _execute_fill(self, db: Session, acc: BrokerAccount, order: Order, price: float):
         """Apply a fill: update cash, position (signed), realized P&L. Validates funds."""
@@ -223,7 +292,7 @@ class PaperBroker:
     async def _fill_pending(self, db: Session, acc: BrokerAccount):
         """Opportunistically fill resting limit orders that have become marketable."""
         pend = [o for o in acc.orders if o.status == OrderStatus.PENDING]
-        changed = False
+        changed = await self._check_brackets(db, acc)
         for o in pend:
             price = await mkt.get_price(o.symbol)
             if price is None:

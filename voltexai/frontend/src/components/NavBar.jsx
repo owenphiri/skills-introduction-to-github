@@ -21,6 +21,7 @@ const LINKS = [
   { to: "/journal", key: "nav.journal" },
   { to: "/eas", key: "nav.eas" },
   { to: "/strategy-builder", key: "nav.builder" },
+  { to: "/autopilot", key: "nav.autopilot" },
   { to: "/coin", key: "nav.coin" },
   { to: "/live", key: "nav.live" },
   { to: "/academy", key: "nav.academy" },

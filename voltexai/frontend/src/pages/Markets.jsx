@@ -4,6 +4,8 @@ import { NavBar } from "../components/NavBar";
 import { useI18n } from "../i18n";
 import { CandleChart } from "../components/Chart";
 import { marketsService } from "../services/markets";
+import { ChartDesk } from "../components/ChartDesk";
+import { tvSymbol } from "../lib/tradingview";
 
 const CLASSES = [
   { id: "all", label: "All" },
@@ -55,15 +57,17 @@ export default function Markets() {
     return () => { alive = false; wsRef.current?.close?.(); };
   }, [assetClass]);
 
-  // candles for selected instrument
+  // live candles only for markets TradingView doesn't carry (e.g. synthetic indices)
+  const onTv = Boolean(tvSymbol(selected));
   useEffect(() => {
+    if (onTv) return undefined;
     let alive = true;
     const load = () => marketsService.candles(selected, timeframe, 120)
       .then((d) => alive && setCandles(d.candles)).catch(() => {});
     load();
     const t = setInterval(load, 5000);
     return () => { alive = false; clearInterval(t); };
-  }, [selected, timeframe]);
+  }, [selected, timeframe, onTv]);
 
   const sel = quotes.find((q) => q.symbol === selected);
 
@@ -87,14 +91,19 @@ export default function Markets() {
               )}
               {sel && <SourceBadge source={sel.source} />}
             </div>
-            <div className="vx-tf-toggle">
-              {TFS.map((tf) => (
-                <button key={tf} className={tf === timeframe ? "active" : ""}
-                  onClick={() => setTimeframe(tf)}>{tf}</button>
-              ))}
-            </div>
+            {!onTv && (
+              <div className="vx-tf-toggle">
+                {TFS.map((tf) => (
+                  <button key={tf} className={tf === timeframe ? "active" : ""}
+                    onClick={() => setTimeframe(tf)}>{tf}</button>
+                ))}
+              </div>
+            )}
           </div>
-          <CandleChart candles={candles} />
+          {onTv
+            ? <ChartDesk key={selected} symbol={selected} timeframe={timeframe} timeframes={TFS}
+                onTimeframe={setTimeframe} eyebrow="TradingView · live market" height={460} />
+            : <CandleChart candles={candles} />}
         </div>
 
         <div className="vx-class-tabs">

@@ -1,5 +1,6 @@
 // src/pages/SignalsPro.jsx — Voltex Signals Pro (managed A+ signal feed)
 import { useEffect, useState } from "react";
+import { ChartDesk } from "../components/ChartDesk";
 import { Link } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { useI18n } from "../i18n";
@@ -28,10 +29,10 @@ const STATUS_LABEL = {
   tp4: "TP4 ✓", be: "BREAK-EVEN", closed: "CLOSED", cancelled: "CANCELLED",
 };
 
-function SignalCard({ s }) {
+function SignalCard({ s, selected, onChart }) {
   const dir = s.direction === "buy" ? "buy" : "sell";
   return (
-    <div className={`vx-sig-card ${s.locked ? "locked" : ""}`}>
+    <div className={`vx-sig-card ${s.locked ? "locked" : ""} ${selected ? "selected" : ""}`}>
       <div className="vx-sig-top">
         <div>
           <span className="vx-sig-grade">{GRADE[s.grade] || "•"} {s.grade}</span>
@@ -55,6 +56,7 @@ function SignalCard({ s }) {
         {s.combined_score != null && (
           <span className="vx-ai-badge" title={`RL win-probability score ${s.rl_score}`}>🧠 AI {Math.round(s.combined_score)}</span>
         )}
+        <button className="vx-card-chart-btn" onClick={onChart}>📈 Chart</button>
         <span className={`vx-sig-status s-${s.status}`}>{STATUS_LABEL[s.status] || s.status}</span>
         {s.result_r != null && (
           <span className={s.result_r >= 0 ? "vx-up" : "vx-down"}>{s.result_r >= 0 ? "+" : ""}{s.result_r}R</span>
@@ -74,6 +76,7 @@ export default function SignalsPro() {
   const { t } = useI18n();
   const [feed, setFeed] = useState(null);
   const [perf, setPerf] = useState(null);
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     const load = () => {
@@ -84,6 +87,11 @@ export default function SignalsPro() {
     const t = setInterval(load, 20000);
     return () => clearInterval(t);
   }, []);
+
+  // chart the picked signal, else the newest one still running
+  const list = feed?.signals || [];
+  const active = list.find((s) => s.uuid === picked)
+    || list.find((s) => s.status === "active") || list[0] || null;
 
   return (
     <div className="vx-page">
@@ -121,9 +129,17 @@ export default function SignalsPro() {
           <p className="vx-muted">No signals published yet — the desk posts A+ setups as they trigger.</p>
         )}
 
+        {active && (
+          <ChartDesk signal={active} height={460}
+            eyebrow={`VIP signal · ${STATUS_LABEL[active.status] || active.status} · TradingView chart`} />
+        )}
+
         <div className="vx-sig-grid">
           {feed?.signals.map((s, i) => (
-            <Reveal key={s.uuid} delay={i * 40}><SignalCard s={s} /></Reveal>
+            <Reveal key={s.uuid} delay={i * 40}>
+              <SignalCard s={s} selected={active?.uuid === s.uuid}
+                onChart={() => { setPicked(s.uuid); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+            </Reveal>
           ))}
         </div>
 

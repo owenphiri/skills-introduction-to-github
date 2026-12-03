@@ -65,6 +65,7 @@ import Journal from "./pages/Journal";
 import Calculators from "./pages/Calculators";
 import EAs from "./pages/EAs";
 import SignalsPro from "./pages/SignalsPro";
+import Autopilot from "./pages/Autopilot";
 import AdminSignals from "./pages/AdminSignals";
 import AdminCoins from "./pages/AdminCoins";
 import AdminResults from "./pages/AdminResults";
@@ -153,6 +154,7 @@ export default function App() {
           <Route path="/calculators" element={<Calculators />} />
           <Route path="/eas" element={<EAs />} />
           <Route path="/pro-signals" element={<SignalsPro />} />
+          <Route path="/autopilot" element={<Autopilot />} />
 
           {/* Auth */}
           <Route path="/login" element={<Login />} />

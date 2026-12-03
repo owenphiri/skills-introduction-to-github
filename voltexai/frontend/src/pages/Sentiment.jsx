@@ -4,6 +4,7 @@ import { NavBar } from "../components/NavBar";
 import { Footer } from "../components/Footer";
 import { sentimentService } from "../services/hub";
 import { KpiStrip } from "../components/Analytics";
+import { ChartDesk } from "../components/ChartDesk";
 
 function Gauge({ value, label }) {
   // semicircular gauge 0-100
@@ -28,6 +29,8 @@ function Gauge({ value, label }) {
 
 export default function Sentiment() {
   const [d, setD] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [tf, setTf] = useState("H4");
 
   useEffect(() => {
     const load = () => sentimentService.overview().then(setD).catch(() => {});
@@ -35,6 +38,8 @@ export default function Sentiment() {
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
   }, []);
+
+  const chartSym = focus || d?.top_bullish?.[0]?.symbol || null;
 
   return (
     <div className="vx-page">
@@ -85,18 +90,25 @@ export default function Sentiment() {
               <div className="vx-sent-col">
                 <h3 className="vx-up">Most bullish</h3>
                 {d.top_bullish.map((r) => (
-                  <div key={r.symbol} className="vx-sent-row"><b>{r.symbol}</b>
-                    <span className="vx-up">▲ {r.momentum_pct}%</span></div>
+                  <button key={r.symbol} className={`vx-sent-row ${chartSym === r.symbol ? "active" : ""}`}
+                    onClick={() => setFocus(r.symbol)} title="Chart it"><b>{r.symbol}</b>
+                    <span className="vx-up">▲ {r.momentum_pct}% 📈</span></button>
                 ))}
               </div>
               <div className="vx-sent-col">
                 <h3 className="vx-down">Most bearish</h3>
                 {d.top_bearish.map((r) => (
-                  <div key={r.symbol} className="vx-sent-row"><b>{r.symbol}</b>
-                    <span className="vx-down">▼ {Math.abs(r.momentum_pct)}%</span></div>
+                  <button key={r.symbol} className={`vx-sent-row ${chartSym === r.symbol ? "active" : ""}`}
+                    onClick={() => setFocus(r.symbol)} title="Chart it"><b>{r.symbol}</b>
+                    <span className="vx-down">▼ {Math.abs(r.momentum_pct)}% 📈</span></button>
                 ))}
               </div>
             </div>
+
+            {chartSym && (
+              <ChartDesk key={chartSym} symbol={chartSym} timeframe={tf} onTimeframe={setTf} height={440}
+                eyebrow={`${d.top_bearish.some((x) => x.symbol === chartSym) ? "Most bearish" : "Most bullish"} · TradingView`} />
+            )}
 
             {d.news && (
               <div className="vx-news">

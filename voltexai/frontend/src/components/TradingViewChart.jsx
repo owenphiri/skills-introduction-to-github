@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { loadTradingView, tvInterval, tvSymbol, STUDY_PRESETS } from "../lib/tradingview";
 
 export function TradingViewChart({
-  symbol, timeframe = "H1", preset = "trend", height = 520, compact = false,
+  symbol, timeframe = "H1", preset = "trend", height = 520, compact = false, onError,
 }) {
   const id = `tv_${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [error, setError] = useState("");
@@ -39,7 +39,11 @@ export function TradingViewChart({
           studies: (STUDY_PRESETS[preset] || STUDY_PRESETS.trend).studies,
         });
       })
-      .catch((e) => !cancelled && setError(e.message));
+      .catch((e) => {
+        if (cancelled) return;
+        setError(e.message);
+        onError?.(e);
+      });
     return () => { cancelled = true; };
   }, [id, ticker, timeframe, preset, compact]);
 
