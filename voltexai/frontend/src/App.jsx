@@ -66,6 +66,7 @@ import Calculators from "./pages/Calculators";
 import EAs from "./pages/EAs";
 import SignalsPro from "./pages/SignalsPro";
 import Autopilot from "./pages/Autopilot";
+import Desk from "./pages/Desk";
 import AdminSignals from "./pages/AdminSignals";
 import AdminCoins from "./pages/AdminCoins";
 import AdminResults from "./pages/AdminResults";
@@ -155,6 +156,7 @@ export default function App() {
           <Route path="/eas" element={<EAs />} />
           <Route path="/pro-signals" element={<SignalsPro />} />
           <Route path="/autopilot" element={<Autopilot />} />
+          <Route path="/desk" element={<Desk />} />
 
           {/* Auth */}
           <Route path="/login" element={<Login />} />

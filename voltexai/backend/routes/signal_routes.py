@@ -94,8 +94,11 @@ async def rationale(symbol: str, timeframe: str = Query("M15"),
 
 
 @router.get("/{symbol}")
-def one(symbol: str, timeframe: str = Query("M15")):
-    sig = signal_engine.generate(symbol, timeframe)
+async def one(symbol: str, timeframe: str = Query("M15")):
+    """One instrument's signal on real candles when a feed is available (crypto
+    always, via Binance), else the simulated feed; data_source says which."""
+    from ..services import live_analysis
+    sig = await live_analysis.technical_signal(symbol, timeframe)
     if sig.get("error"):
         raise HTTPException(404, sig["error"])
     return sig

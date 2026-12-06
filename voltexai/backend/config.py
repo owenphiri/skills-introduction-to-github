@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     FLEET_ALLOW_LIVE: bool = os.getenv("FLEET_ALLOW_LIVE", "false").lower() == "true"
     FLEET_MAX_DEPLOYMENTS: int = int(os.getenv("FLEET_MAX_DEPLOYMENTS", "10"))
 
+    # Hosted MCP server at /mcp (personal access tokens from the Account page)
+    HOSTED_MCP_ENABLED: bool = True
+    HOSTED_MCP_ALLOW_LIVE: bool = False     # confirm_trade on a live-money broker via MCP
+    # AI-written reports and emails (fleet daily review, weekly digest intro)
+    AI_WRITER_EFFORT: str = "low"
+
     # --- Market data feed ---
     # Provider order is automatic: a real vendor (if its key is set) is tried
     # first per asset class, then Binance for crypto, then the built-in feed.

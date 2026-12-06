@@ -67,8 +67,8 @@ def clear_cache() -> None:
 
 async def fetch_candles(symbol: str, timeframe: str, count: int = 200) -> tuple[list[dict], str]:
     """Real vendor candles when configured and available, else synthetic.
-    Returns (candles, source) where source is 'twelvedata', 'alphavantage' or
-    'synthetic'."""
+    Returns (candles, source) where source is 'twelvedata', 'alphavantage',
+    'binance' (crypto, no key needed) or 'synthetic'."""
     sym, tf = normalize_symbol(symbol), timeframe.upper()
     key = (sym, tf, count)
     hit = _CACHE.get(key)
@@ -78,7 +78,8 @@ async def fetch_candles(symbol: str, timeframe: str, count: int = 200) -> tuple[
     candles, source = None, "synthetic"
     if settings.MARKET_DATA_PROVIDER != "synthetic":
         for name, fetch in (("twelvedata", data_providers.twelvedata_candles),
-                            ("alphavantage", data_providers.alphavantage_candles)):
+                            ("alphavantage", data_providers.alphavantage_candles),
+                            ("binance", data_providers.binance_candles)):
             try:
                 got = await fetch(sym, tf, count)
             except Exception:           # a vendor outage must never break analysis

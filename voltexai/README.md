@@ -42,6 +42,7 @@ See the [disclaimer](#13-disclaimer).
 
 | Area | What you get |
 |---|---|
+| 🖥️ **Trading Desk** | `/desk`, the home screen after login: live watchlist, TradingView chart with engine levels, the engine's signal for the selected market, a ticket that sizes each trade from your risk % and stop, open positions with live P&L, and the news clock |
 | 🤖 **AI Copilot** | Claude agent at `/copilot` with 15 tools: live snapshot, price history, technical signal, top-down, chart patterns, liquidity, setup scan, sentiment, calendar, account, positions, position size, chart drawing and trade proposals. Streams its reasoning and each tool call; every trade needs your confirmation |
 | 📊 **TradingView charts** | TradingView Advanced Chart on Top-Down, Patterns and the Copilot, plus a levels chart that draws entry, stop and targets from the engine's own numbers |
 | 🛠️ **Strategy Builder** | Build a rule-based strategy without code, backtest it on candles with costs, check in-sample against out-of-sample, and run a walk-forward optimizer that warns about overfitting |
@@ -173,10 +174,47 @@ or choose "Interpret with AI": Claude maps your words to one of the same actions
 (one AI call). The command bar never places a trade directly; trades always go
 through the Copilot for confirmation.
 
-### 3.5 MCP server
+### 3.5 Connect Claude: hosted MCP server
 
-`mcp_server/` lets Claude Desktop, an IDE or another MCP client use VoltexAI as a
-set of tools:
+The API serves an MCP server at **`https://<api>/mcp`** (streamable HTTP). Each
+trader creates a personal access token under **Account → Connect Claude (MCP)**
+and connects their own client to their own account:
+
+```bash
+claude mcp add --transport http voltexai https://<api>/mcp \
+  --header "Authorization: Bearer vxm_..."
+```
+
+It exposes the Copilot's tools (live snapshot, price history, technical signal,
+top-down, patterns, confluence, liquidity, setup scan, sentiment, calendar,
+account, positions, position size, `propose_trade`) plus `list_trade_proposals`,
+`confirm_trade` and `reject_trade`: 17 in all. Trading is the same two steps as
+in the Copilot. `confirm_trade` runs the Copilot's checks (plan, expiry, KYC, risk
+cap). On a live-money broker it is refused unless the operator sets
+`HOSTED_MCP_ALLOW_LIVE=true`. Only a hash of each token is stored, and revoking a
+token cuts the client off at once. `GET /api/mcp/info` lists the tools.
+
+### 3.6 Fleet daily review and AI-written emails
+
+The engine trades; Claude explains. `GET /api/fleet/review` (the **Daily review**
+panel on the EA Fleet page) gathers the last 24 hours of a trader's fleet trades
+and computes risk flags in code: a losing streak, a day at or below -3R, a
+deployment that stopped running, a live broker, simulated prices. Claude then
+writes a short plain-English summary of exactly those numbers. It is told not to
+invent figures, forecast markets or promise profit. Without an Anthropic key, or
+once the daily AI quota is used, the panel shows a plain summary instead.
+
+Two emails use the same writer:
+
+- **Daily fleet review**: `python -m scripts.send_fleet_reviews` emails each trader
+  with deployments their review, only on days a trade closed or a flag was raised.
+- **Weekly digest**: the opening paragraph is written by Claude from the week's
+  setups, event calendar and market mood; the default line is used without a key.
+
+### 3.7 Standalone MCP server
+
+`mcp_server/` is a separate server for running locally (stdio) against a demo
+broker account:
 
 | Group | Tools |
 |---|---|
@@ -276,7 +314,7 @@ cd voltexai/mobile && npm install && npx expo start
 
 ```bash
 cd voltexai/backend && pip install -r requirements-dev.txt
-cd .. && pytest                 # 328 tests
+cd .. && pytest                 # 354 tests
 cd frontend && npm run build    # production build check
 ```
 
@@ -357,6 +395,11 @@ variables:
 
 Without it, deployments only act when a user presses **Run fleet**.
 
+Add a second cron job for the daily review email, with the same build command:
+`cd voltexai && python -m scripts.send_fleet_reviews`, schedule `0 18 * * *`. A
+weekly digest job runs `python -m scripts.send_digest` (e.g. `0 6 * * 1`). Both
+need an email provider (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`).
+
 ### Step 8 — Check it
 
 - `https://<api>/health/ready` returns OK when the database is reachable.
@@ -387,9 +430,10 @@ Set these on the API host. Only the first group is required.
 | **Core (required)** | `ENVIRONMENT`, `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `BASE_URL`, `CORS_ORIGINS` | `JWT_SECRET` must be 32+ random characters |
 | **AI** | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` (default `claude-opus-5-5`), `CLAUDE_MAX_TOKENS` (16000) | Without a key the AI Terminal, Copilot and AI command interpretation are off; signal rationales fall back to a rule-based text, and the instant command bar still works |
 | **Copilot** | `COPILOT_EFFORT` (`medium`), `COPILOT_MAX_TOOL_ROUNDS` (8), `COPILOT_FALLBACKS` (`true`), `COPILOT_MAX_RISK_PCT` (2.0), `COPILOT_PROPOSAL_TTL_MIN` (15), `COPILOT_EXECUTION_ENABLED` (`true`) | Set `COPILOT_EXECUTION_ENABLED=false` for analysis only |
+| **Hosted MCP & AI writer** | `HOSTED_MCP_ENABLED` (`true`), `HOSTED_MCP_ALLOW_LIVE` (`false`), `AI_WRITER_EFFORT` (`low`) | `/mcp` endpoint; fleet review and email prose |
 | **EA Fleet** | `FLEET_ALLOW_LIVE` (`false`), `FLEET_MAX_DEPLOYMENTS` (10) | Leave live off until you have tested on demo |
 | **MCP server** | `MCP_BROKER`, `MCP_TRANSPORT`, `MCP_MAX_ORDER_SIZE`, `MCP_MAX_OPEN_POSITIONS`, `MCP_MAX_DAILY_LOSS`, `MCP_SYMBOL_ALLOWLIST`, `MCP_KILL_SWITCH` | Only where you run `mcp_server` |
-| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down and backtests use Twelve Data first, then Alpha Vantage, for real candles |
+| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down, signals and backtests use Twelve Data first, then Alpha Vantage, for real candles. Crypto (BTC, ETH, SOL, BNB, XRP) is live without any key, from Binance's public market data. TradingView charts always show TradingView's live feed |
 | **Brokers** | `BROKER`, `OANDA_API_TOKEN`, `OANDA_ACCOUNT_ID`, `OANDA_ENVIRONMENT`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_BASE_URL`, `PAPER_STARTING_BALANCE`, `REQUIRE_KYC_FOR_LIVE` | See [section 8](#8-from-paper-to-a-live-account) |
 | **Stripe** | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>`, `STRIPE_PRICE_<PLAN>_ANNUAL` | Price IDs are optional; without them the amount is sent inline |
 | **Flutterwave** | `FLW_SECRET_KEY`, `FLW_PUBLIC_KEY`, `FLW_ENCRYPTION_KEY`, `FLW_WEBHOOK_HASH`, `USD_TO_ZMW_RATE` | Mobile money and African cards |
@@ -490,6 +534,8 @@ Interactive reference: `https://<api>/docs`. Written reference:
 /api/strategies   catalog · backtest · optimize · preset backtests · saved strategies
 /api/fleet        deployments · deploy · pause · resume · close · run
 /api/command      interpret (AI command bar)
+/api/mcp          info · tokens (create · list · revoke)      /mcp   hosted MCP server
+/api/fleet/review daily fleet review (engine numbers, Claude summary)
 /api/payments     plans · stripe/flutterwave checkout · webhooks · store · cancel
 /api/coin         Voltex Coin wallet and redemption
 /api/mailing      newsletter subscribe · campaigns · digest

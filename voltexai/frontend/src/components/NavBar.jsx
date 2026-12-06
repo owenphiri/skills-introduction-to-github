@@ -9,6 +9,7 @@ import { LiveTicker } from "./LiveTicker";
 import { openCommandBar } from "./CommandBar";
 
 const LINKS = [
+  { to: "/desk", key: "nav.desk" },
   { to: "/dashboard", key: "nav.dashboard" },
   { to: "/copilot", key: "nav.copilot" },
   { to: "/markets", key: "nav.markets" },

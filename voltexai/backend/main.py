@@ -22,7 +22,7 @@ from .routes import (auth_router, ai_router, payment_router,
                      admin_router, pattern_router, tenant_router, coin_router,
                      autotrade_router, arbitrage_router, liquidity_router,
                      mailing_router, result_router, copilot_router,
-                     strategy_router, command_router)
+                     strategy_router, command_router, mcp_router)
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -70,7 +70,9 @@ async def lifespan(_: FastAPI):
         sweep_task = asyncio.create_task(_vip_expiry_loop())
         logger.info("VIP expiry sweep scheduled every %ss", settings.VIP_EXPIRY_SWEEP_SECONDS)
 
-    yield
+    from .services import hosted_mcp
+    async with hosted_mcp.running():
+        yield
     if sweep_task:
         sweep_task.cancel()
     await oanda_stream.stop()
@@ -131,6 +133,13 @@ app.include_router(result_router)
 app.include_router(copilot_router)
 app.include_router(strategy_router)
 app.include_router(command_router)
+app.include_router(mcp_router)
+
+# Hosted MCP server (streamable HTTP). A plain Route, not a Mount, so POST /mcp
+# isn't redirected to /mcp/ (MCP clients don't follow redirects on POST).
+from starlette.routing import Route  # noqa: E402
+from .services.hosted_mcp import McpEndpoint  # noqa: E402
+app.router.routes.append(Route("/mcp", endpoint=McpEndpoint(), methods=["GET", "POST", "DELETE"]))
 
 
 @app.get("/")

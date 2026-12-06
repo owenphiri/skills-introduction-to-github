@@ -380,3 +380,36 @@ def _epoch(dt_str: str | None) -> int:
         except ValueError:
             continue
     return 0
+
+
+# ---- Binance public market data (crypto, no key) ----
+# data-api.binance.vision serves the same public market data as api.binance.com
+# without its geo-restrictions (api.binance.com refuses US-hosted servers).
+BINANCE_BASE = "https://data-api.binance.vision"
+BINANCE_PAIRS = {
+    "BTCUSD": "BTCUSDT", "ETHUSD": "ETHUSDT", "SOLUSD": "SOLUSDT",
+    "BNBUSD": "BNBUSDT", "XRPUSD": "XRPUSDT",
+}
+_BN_INTERVAL = {"M1": "1m", "M5": "5m", "M15": "15m", "M30": "30m",
+                "H1": "1h", "H4": "4h", "D1": "1d"}
+
+
+async def binance_candles(symbol: str, timeframe: str, count: int) -> list[dict] | None:
+    """Real crypto candles from Binance's public API (USDT pairs). None on failure."""
+    pair = BINANCE_PAIRS.get((symbol or "").upper())
+    interval = _BN_INTERVAL.get((timeframe or "").upper())
+    if not pair or not interval:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            r = await client.get(f"{BINANCE_BASE}/api/v3/klines", params={
+                "symbol": pair, "interval": interval, "limit": max(1, min(int(count), 1000))})
+            r.raise_for_status()
+            rows = r.json()
+        out = [{"time": int(k[0]) // 1000, "open": float(k[1]), "high": float(k[2]),
+                "low": float(k[3]), "close": float(k[4]), "volume": float(k[5])}
+               for k in rows]
+        return out or None
+    except Exception as e:
+        logger.info("Binance candles unavailable for %s %s: %s", symbol, timeframe, e)
+        return None

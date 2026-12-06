@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { paymentsService } from "../services/payments";
 import { aiService } from "../services/ai";
+import { ConnectClaude } from "../components/ConnectClaude";
 
 export default function Account() {
   const { user, refreshUser, logout } = useAuth();
@@ -68,6 +69,8 @@ export default function Account() {
         </div>
         {msg && <div className="vx-info">{msg}</div>}
       </section>
+
+      <ConnectClaude />
 
       <section className="vx-card">
         <button onClick={logout} className="vx-btn-secondary">Sign out</button>

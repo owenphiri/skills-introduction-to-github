@@ -73,6 +73,47 @@ function DeployButton({ ea, onDeployed }) {
   );
 }
 
+// Daily review: numbers and risk flags from the engine, explained by Claude.
+function FleetReview() {
+  const [r, setR] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const load = () => {
+    setBusy(true); setErr("");
+    fleetService.review().then(setR).catch((e) => setErr(e.message)).finally(() => setBusy(false));
+  };
+  return (
+    <div className="vx-fleet-review">
+      <div className="vx-fleet-review-head">
+        <h3>📋 Daily review</h3>
+        <button className="vx-btn-ghost vx-btn-sm" disabled={busy} onClick={load}>
+          {busy ? "Writing…" : r ? "Refresh" : "Review the last 24 hours"}
+        </button>
+      </div>
+      {err && <p className="vx-text-danger">{err}</p>}
+      {r && (
+        <>
+          <div className="vx-fleet-review-stats">
+            <span><b>{r.facts.totals.trades}</b> trades</span>
+            <span><b>{r.facts.totals.wins}</b> wins</span>
+            <span className={r.facts.totals.net_r >= 0 ? "vx-text-success" : "vx-text-danger"}>
+              <b>{r.facts.totals.net_r > 0 ? "+" : ""}{r.facts.totals.net_r}R</b> net</span>
+            <span>{r.facts.prices}</span>
+          </div>
+          {r.facts.risk_flags.length > 0 && (
+            <ul className="vx-fleet-flags">{r.facts.risk_flags.map((f) => <li key={f}>⚠ {f}</li>)}</ul>
+          )}
+          {r.report.split("\n\n").map((p, i) => <p key={i}>{p}</p>)}
+          <small className="vx-muted">
+            {r.ai ? "Written by Claude from your fleet records; the numbers above come from the engine."
+              : r.note ? `Plain summary: ${r.note}` : "Plain summary (AI writer not configured)."}
+          </small>
+        </>
+      )}
+    </div>
+  );
+}
+
 function MyFleet({ reloadKey }) {
   const { user } = useAuth();
   const [f, setF] = useState(null);
@@ -130,6 +171,7 @@ function MyFleet({ reloadKey }) {
             ))}</tbody></table>
         </details>
       )}
+      <FleetReview />
       <p className="vx-fineprint">The fleet acts on closed bars. Keep it running with the scheduled job
         (scripts/run_fleet.py) or press “Run fleet now”.</p>
     </section>

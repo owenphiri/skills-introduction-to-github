@@ -244,6 +244,14 @@ def _owned_deployment(db: Session, user: User, did: int) -> EADeployment:
     return d
 
 
+@router.get("/api/fleet/review")
+def fleet_daily_review(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Last 24h of the fleet in plain English: engine numbers, Claude's explanation."""
+    from ..middleware.rate_limit import check_and_increment
+    from ..services import fleet_review
+    return fleet_review.review(db, user, on_ai_call=lambda: check_and_increment(user))
+
+
 @router.get("/api/fleet")
 def my_fleet(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     deps = (db.query(EADeployment).filter(EADeployment.user_id == user.id,

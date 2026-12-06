@@ -11,7 +11,7 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || "/terminal";
+  const from = location.state?.from?.pathname || "/desk";
 
   async function onSubmit(e) {
     e.preventDefault();

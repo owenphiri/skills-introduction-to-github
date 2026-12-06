@@ -142,7 +142,8 @@ def test_confirm_executes_once_on_paper(client, paid_user, db):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["proposal"]["status"] == "executed" and body["order"]
-    assert "not attached" in body["protection"]
+    # the paper broker now holds the stop and target and closes the position at them
+    assert body["protection"] == "Stop loss and take profit were sent with the order."
     again = client.post(f"/api/copilot/proposals/{pid}/confirm", headers=paid_user["headers"])
     assert again.status_code == 409
 
