@@ -48,6 +48,7 @@ export const PAGES = [
   ["/reconciliation", "Reconciliation", "reconciliation statement exposure"],
   ["/eas", "EA Fleet", "ea fleet robots expert advisor bots automate"],
   ["/strategy-builder", "Strategy Builder", "strategy builder backtest optimise optimize rules"],
+  ["/desk", "Trading Desk", "desk trading terminal workspace watchlist ticket trade screen home"],
   ["/autopilot", "Autopilot (coming soon)", "autopilot auto pilot mt5 connect account automated copy managed waitlist"],
   ["/terminal", "AI Terminal", "terminal ai chat"],
   ["/vision", "Chart Vision", "vision screenshot image chart upload"],

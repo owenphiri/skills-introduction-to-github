@@ -40,7 +40,7 @@ export default function Signup() {
         email: form.email.trim().toLowerCase(),
         ...(referral_code ? { referral_code } : {}),
       });
-      navigate("/terminal", { replace: true });
+      navigate("/desk", { replace: true });
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {

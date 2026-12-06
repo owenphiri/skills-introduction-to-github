@@ -37,10 +37,7 @@ TIMEFRAMES = {
 }
 
 # Binance symbol mapping for the live crypto upgrade path
-_BINANCE = {
-    "BTCUSD": "BTCUSDT", "ETHUSD": "ETHUSDT", "SOLUSD": "SOLUSDT",
-    "BNBUSD": "BNBUSDT", "XRPUSD": "XRPUSDT",
-}
+_BINANCE = data_providers.BINANCE_PAIRS
 
 _live_cache: dict[str, tuple[float, float]] = {}   # symbol -> (price, fetched_at)
 _LIVE_TTL = 15.0   # seconds
@@ -138,7 +135,7 @@ async def _live_crypto_price(symbol: str) -> float | None:
     try:
         async with httpx.AsyncClient(timeout=4.0) as client:
             r = await client.get(
-                "https://api.binance.com/api/v3/ticker/price",
+                f"{data_providers.BINANCE_BASE}/api/v3/ticker/price",
                 params={"symbol": pair},
             )
             r.raise_for_status()
@@ -281,6 +278,8 @@ async def get_candles_live(symbol: str, timeframe: str = "M15",
         real = await data_providers.twelvedata_candles(symbol, timeframe, count)
         if real is None:
             real = await data_providers.alphavantage_candles(symbol, timeframe, count)
+        if real is None:
+            real = await data_providers.binance_candles(symbol, timeframe, count)
         if real:
             return real
     return get_candles(symbol, timeframe, count)

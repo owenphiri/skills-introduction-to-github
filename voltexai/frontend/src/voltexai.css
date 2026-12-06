@@ -3371,7 +3371,8 @@ body {
 .vx-desk-actions a { text-decoration: none; border-radius: 8px; }
 .vx-card-chart-btn { background: none; border: 0; color: var(--vx-accent); cursor: pointer; padding: 0; font: inherit; }
 .vx-signal-card.selected, .vx-sig-card.selected { outline: 2px solid var(--vx-accent); outline-offset: 2px; }
-.vx-ticket-bracket { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vx-ticket-bracket { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.vx-ticket-bracket input, .vx-dk-ticket .vx-field input { min-width: 0; width: 100%; box-sizing: border-box; }
 @media (max-width: 600px) { .vx-desk { padding: 10px; } .vx-desk-head { align-items: flex-start; } }
 
 /* ---- Autopilot (coming soon) ---- */
@@ -3426,3 +3427,62 @@ button.vx-sent-row.active, button.vx-sent-row:hover { background: rgba(148,163,1
 .vx-fleet-review-stats { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; font-size: 13px; }
 .vx-fleet-flags { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; font-size: 13px; }
 .vx-fleet-flags li { padding: 8px 10px; border-radius: 8px; background: rgba(245,158,11,0.1); }
+.vx-levels-tick { font-family: var(--vx-font-mono); font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.vx-live-dot-sm { width: 7px; height: 7px; border-radius: 50%; background: var(--vx-success);
+  display: inline-block; animation: vx-pulse-dot 1.6s ease-in-out infinite; }
+@keyframes vx-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .vx-live-dot-sm { animation: none; } }
+
+/* ---- Trading Desk ---- */
+.vx-dk { max-width: 1480px; margin: 0 auto; padding: 16px; }
+.vx-dk-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.vx-dk-head h1 { margin: 0; font-size: 24px; }
+.vx-dk-head a { margin-left: auto; text-decoration: none; }
+.vx-dk-grid { display: grid; grid-template-columns: 230px minmax(0, 1fr) 310px; gap: 14px; align-items: start; }
+.vx-dk-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--vx-text-dim, #9aa4b2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.vx-dk-watch, .vx-dk-ticket, .vx-dk-news, .vx-dk-sig, .vx-dk-pos {
+  background: var(--vx-bg-elev); border: 1px solid var(--vx-border); border-radius: 14px; padding: 12px; }
+.vx-dk-watch ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.vx-dk-watch li { display: flex; align-items: center; border-radius: 8px; }
+.vx-dk-watch li.sel { background: rgba(148,163,184,0.12); }
+.vx-dk-wrow { flex: 1; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 0 8px;
+  background: none; border: 0; color: inherit; text-align: left; padding: 7px 8px; cursor: pointer; position: relative; font: inherit; }
+.vx-dk-wrow b { font-size: 13px; }
+.vx-dk-wrow .vx-mono { font-size: 13px; text-align: right; }
+.vx-dk-wrow small { grid-column: 2; text-align: right; font-size: 11px; }
+.vx-dk-src { position: absolute; left: 0; top: 50%; width: 3px; height: 60%; transform: translateY(-50%); border-radius: 2px; }
+.vx-dk-src.live { background: var(--vx-success); } .vx-dk-src.sim { background: var(--vx-warn, #f59e0b); }
+.vx-dk-x { background: none; border: 0; color: var(--vx-text-dim, #9aa4b2); cursor: pointer; padding: 4px 6px; opacity: 0; }
+.vx-dk-watch li:hover .vx-dk-x, .vx-dk-x:focus { opacity: 1; }
+.vx-dk-watch input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vx-border); background: transparent; color: inherit; }
+.vx-dk-center .vx-desk { margin: 0 0 12px; }
+.vx-dk-sig-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.vx-dk-levels { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-bottom: 10px; }
+.vx-dk-levels b { font-family: var(--vx-font-mono); }
+.vx-dk-sig small.vx-src-badge { display: inline-block; margin-top: 8px; }
+.vx-dk-right { display: grid; gap: 14px; }
+.vx-dk-ticket .vx-field input[type=range] { width: 100%; }
+.vx-dk-size { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 4px 0 12px; }
+.vx-dk-size b { font-family: var(--vx-font-mono); }
+.vx-dk-hint { font-size: 13px; margin: 4px 0 12px; }
+.vx-dk-ticket > small { display: block; margin-top: 8px; font-size: 11px; }
+.vx-dk-news ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.vx-dk-pos { margin-top: 14px; }
+@media (max-width: 1100px) { .vx-dk-grid { grid-template-columns: 200px minmax(0, 1fr); } .vx-dk-right { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .vx-dk-grid { grid-template-columns: minmax(0, 1fr); }
+  .vx-dk-right { grid-template-columns: minmax(0, 1fr); }
+  .vx-dk-watch ul { grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); overflow-x: auto; }
+  .vx-dk-x { display: none; }
+}
+.vx-dk-ticket .vx-side-toggle { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.vx-dk-ticket .vx-side-toggle button { padding: 10px 6px; font-size: 13px; }
+.vx-dk-right, .vx-dk-right > * { min-width: 0; }
+
+/* phone: keep the logged-in nav actions inside the screen */
+@media (max-width: 560px) {
+  .vx-nav-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+  .vx-nav-user { font-size: 13px; }
+  .vx-nav-user > :not(.vx-plan-chip) { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

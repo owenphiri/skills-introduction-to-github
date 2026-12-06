@@ -66,7 +66,9 @@ def facts(db: Session, user: User, hours: int = 24) -> dict:
             flags.append(f"{d.name} reported: {d.last_message}")
     if getattr(get_broker(), "is_live", False):
         flags.append("A live-money broker is connected.")
-    simulated = not (settings.TWELVEDATA_API_KEY or settings.ALPHAVANTAGE_API_KEY)
+    from .data_providers import BINANCE_PAIRS        # crypto candles are live without a key
+    simulated = (not (settings.TWELVEDATA_API_KEY or settings.ALPHAVANTAGE_API_KEY)
+                 and any(d.symbol not in BINANCE_PAIRS for d in deps))
     if simulated:
         flags.append("No market-data key is set, so the fleet traded on simulated prices.")
 

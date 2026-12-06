@@ -42,6 +42,7 @@ See the [disclaimer](#13-disclaimer).
 
 | Area | What you get |
 |---|---|
+| 🖥️ **Trading Desk** | `/desk`, the home screen after login: live watchlist, TradingView chart with engine levels, the engine's signal for the selected market, a ticket that sizes each trade from your risk % and stop, open positions with live P&L, and the news clock |
 | 🤖 **AI Copilot** | Claude agent at `/copilot` with 15 tools: live snapshot, price history, technical signal, top-down, chart patterns, liquidity, setup scan, sentiment, calendar, account, positions, position size, chart drawing and trade proposals. Streams its reasoning and each tool call; every trade needs your confirmation |
 | 📊 **TradingView charts** | TradingView Advanced Chart on Top-Down, Patterns and the Copilot, plus a levels chart that draws entry, stop and targets from the engine's own numbers |
 | 🛠️ **Strategy Builder** | Build a rule-based strategy without code, backtest it on candles with costs, check in-sample against out-of-sample, and run a walk-forward optimizer that warns about overfitting |
@@ -313,7 +314,7 @@ cd voltexai/mobile && npm install && npx expo start
 
 ```bash
 cd voltexai/backend && pip install -r requirements-dev.txt
-cd .. && pytest                 # 349 tests
+cd .. && pytest                 # 354 tests
 cd frontend && npm run build    # production build check
 ```
 
@@ -432,7 +433,7 @@ Set these on the API host. Only the first group is required.
 | **Hosted MCP & AI writer** | `HOSTED_MCP_ENABLED` (`true`), `HOSTED_MCP_ALLOW_LIVE` (`false`), `AI_WRITER_EFFORT` (`low`) | `/mcp` endpoint; fleet review and email prose |
 | **EA Fleet** | `FLEET_ALLOW_LIVE` (`false`), `FLEET_MAX_DEPLOYMENTS` (10) | Leave live off until you have tested on demo |
 | **MCP server** | `MCP_BROKER`, `MCP_TRANSPORT`, `MCP_MAX_ORDER_SIZE`, `MCP_MAX_OPEN_POSITIONS`, `MCP_MAX_DAILY_LOSS`, `MCP_SYMBOL_ALLOWLIST`, `MCP_KILL_SWITCH` | Only where you run `mcp_server` |
-| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down and backtests use Twelve Data first, then Alpha Vantage, for real candles |
+| **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down, signals and backtests use Twelve Data first, then Alpha Vantage, for real candles. Crypto (BTC, ETH, SOL, BNB, XRP) is live without any key, from Binance's public market data. TradingView charts always show TradingView's live feed |
 | **Brokers** | `BROKER`, `OANDA_API_TOKEN`, `OANDA_ACCOUNT_ID`, `OANDA_ENVIRONMENT`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_BASE_URL`, `PAPER_STARTING_BALANCE`, `REQUIRE_KYC_FOR_LIVE` | See [section 8](#8-from-paper-to-a-live-account) |
 | **Stripe** | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>`, `STRIPE_PRICE_<PLAN>_ANNUAL` | Price IDs are optional; without them the amount is sent inline |
 | **Flutterwave** | `FLW_SECRET_KEY`, `FLW_PUBLIC_KEY`, `FLW_ENCRYPTION_KEY`, `FLW_WEBHOOK_HASH`, `USD_TO_ZMW_RATE` | Mobile money and African cards |

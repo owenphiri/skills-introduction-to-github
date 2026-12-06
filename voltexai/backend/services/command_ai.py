@@ -39,6 +39,7 @@ ROUTES = {
     "/journal": "trade journal", "/reconciliation": "account reconciliation",
     "/eas": "EA fleet of trading robots", "/strategy-builder": "build and backtest strategies",
     "/autopilot": "Autopilot (coming soon): connect an MT5 account, waitlist",
+    "/desk": "trading desk: watchlist, live chart, signal, risk-sized ticket, positions",
     "/terminal": "AI terminal chat", "/vision": "chart image analysis",
     "/calculators": "trading calculators", "/academy": "trading courses",
     "/live": "live sessions", "/community": "community", "/competition": "trading competition",
