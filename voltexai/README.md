@@ -44,7 +44,8 @@ See the [disclaimer](#13-disclaimer).
 |---|---|
 | 🖥️ **Trading Desk** | `/desk`, the home screen after login: live watchlist, TradingView chart with engine levels, the engine's signal for the selected market, a ticket that sizes each trade from your risk % and stop, open positions with live P&L, and the news clock |
 | 🤖 **AI Copilot** | Claude agent at `/copilot` with 15 tools: live snapshot, price history, technical signal, top-down, chart patterns, liquidity, setup scan, sentiment, calendar, account, positions, position size, chart drawing and trade proposals. Streams its reasoning and each tool call; every trade needs your confirmation |
-| 📊 **TradingView charts** | TradingView Advanced Chart on Top-Down, Patterns and the Copilot, plus a levels chart that draws entry, stop and targets from the engine's own numbers |
+| 📊 **TradingView charts** | A chart panel on every analysis page (Desk, Signals, Pro Signals, Scanner, Markets, Sentiment, Trade, Dashboard, Top-Down, Patterns, Copilot). It has three views: TradingView's live chart, a two-timeframe top-down view, and a live-updating chart with the engine's entry, stop and targets |
+| 🚀 **Autopilot (coming soon)** | MT5 waitlist page with the live VIP signal track record and its safety rails |
 | 🛠️ **Strategy Builder** | Build a rule-based strategy without code, backtest it on candles with costs, check in-sample against out-of-sample, and run a walk-forward optimizer that warns about overfitting |
 | 🚀 **EA Fleet** | Eight working Expert Advisor strategies. Backtest any of them in the browser, deploy it to paper with one click, pause, resume or close it, and see its trades |
 | ⌨️ **Command bar** | Press Ctrl+K (⌘K on Mac) anywhere and type plain English: "top-down gold intraday", "backtest FX Sniper on GBPUSD", "buy EURUSD risk 1%". Claude interprets anything the instant parser can't |
@@ -72,7 +73,7 @@ switch on the AI, real data, payments, email and live brokers.
 
 ---
 
-## 3. Copilot, strategies and the fleet
+## 3. Features in depth
 
 ### 3.1 AI Copilot
 
@@ -211,7 +212,65 @@ Two emails use the same writer:
 - **Weekly digest**: the opening paragraph is written by Claude from the week's
   setups, event calendar and market mood; the default line is used without a key.
 
-### 3.7 Standalone MCP server
+### 3.7 Trading Desk and live charts
+
+**`/desk`** is the home screen after login. One page holds:
+
+- **Watchlist:** streaming quotes. A green marker means a live price, amber
+  means simulated. You can add and remove markets.
+- **Chart panel:** TradingView, top-down or engine levels.
+- **The engine's signal** for the market and timeframe, with *Load into ticket*.
+- **Order ticket:** set a stop and a risk percentage, and the desk works out the
+  size, the amount at risk and the reward-to-risk. It refuses an order with no
+  stop, or with the stop on the wrong side of the price.
+- **Open positions:** live P&L, the stop and target, and a close button.
+- **News clock:** upcoming high-impact news.
+
+Every signal card on Signals, Pro Signals and Scanner has **📈 Chart** and
+**Take this signal**. Take this signal opens the Trade Desk with the side, stop
+and target filled in.
+
+**Stops and targets are enforced on paper.** The order API accepts
+`stop_loss` and `take_profit`. The paper broker closes a position when either
+level is reached, at the current price, so a gap fills at the worse price. It
+rejects levels on the wrong side of the entry. OANDA and Alpaca attach them to
+the order. EA Fleet orders keep managing their own exits.
+
+**Where prices come from:**
+
+| Data | Source |
+|---|---|
+| TradingView charts | TradingView's own live feed, for every market, with no key |
+| Crypto (BTC, ETH, SOL, BNB, XRP) | Live from Binance public market data (`data-api.binance.vision`), with no key |
+| Forex, metals, indices, stocks | Twelve Data, then Alpha Vantage, when a key is set; otherwise simulated and labelled |
+
+The engine's chart pushes each quote into the candle that is still forming, so
+it moves with the market. Every analysis result carries `data_source`, so a
+simulated number is never shown as live.
+
+### 3.8 Autopilot (coming soon)
+
+`/autopilot` describes the coming MT5 Autopilot. The trader connects an MT5
+account, picks a mandate and a risk level, and the engine trades with a stop and
+target on every order. Claude reviews the trades but never places them. There is
+a kill switch.
+
+The page has a waitlist and shows the **live** VIP signal track record from
+closed signals: count, win rate, profit factor and net R. Below 30 closed
+signals it warns that the sample is too small to judge.
+
+### 3.9 Real numbers only
+
+Every public counter comes from the database (`services/platform_stats.py`):
+registered traders, countries, sign-ups this week, closed VIP signals and their
+win rate. That covers the pop-up, the Pricing trust line, the live trader
+counter, the company page and the stats tiles. The activity notifications show
+only real events from the last 14 days: sign-ups by country, competition
+entries and closed VIP signals. They never show a trader's name, and they show
+nothing when nothing has happened. There are no seeded or auto-incrementing
+figures.
+
+### 3.10 Standalone MCP server
 
 `mcp_server/` is a separate server for running locally (stdio) against a demo
 broker account:
@@ -410,6 +469,11 @@ need an email provider (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`)
 - Open Copilot, ask for a top-down on EURUSD, and confirm a paper proposal.
 - Open EA Fleet, backtest FX Sniper, and deploy it.
 - Press Ctrl+K and type `top-down gold`.
+- Open the Trading Desk, pick BTCUSD and check that the engine chart says
+  *Live data · binance*. Set a stop and buy on paper, then check the position
+  shows its stop and target.
+- Under Account → Connect Claude, create a token and run the Claude Code command
+  it shows.
 
 > If Render doesn't redeploy after a merge, open the service and choose
 > **Manual Deploy → Deploy latest commit**, or set up Step 6.
@@ -451,7 +515,7 @@ commit real keys; set them in the host's dashboard.
 
 | `BROKER` | Orders go to |
 |---|---|
-| `paper` (default) | Built-in simulated broker. No real money. |
+| `paper` (default) | Built-in simulated broker. No real money. It holds each position's stop and target and closes the position at them |
 | `oanda` | OANDA only |
 | `alpaca` | Alpaca only |
 | `router` | OANDA for forex, metals, indices and energy; Alpaca for stocks and crypto; paper for anything not configured |
