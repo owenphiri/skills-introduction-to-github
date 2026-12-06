@@ -19,9 +19,10 @@ from .result import ResultPost
 from .mailing import NewsletterSubscriber, EmailLog, Campaign
 from .copilot import TradeProposal
 from .strategy import UserStrategy, EADeployment, EAFleetTrade
+from .mcp_token import McpToken
 
 __all__ = [
-    "TradeProposal", "UserStrategy", "EADeployment", "EAFleetTrade",
+    "TradeProposal", "UserStrategy", "EADeployment", "EAFleetTrade", "McpToken",
     "NewsletterSubscriber", "EmailLog", "Campaign",
     "RealEstateInterest", "ResultPost",
     "CoinTransaction", "CoinEntryKind",

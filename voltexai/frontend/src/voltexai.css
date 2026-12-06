@@ -3405,3 +3405,24 @@ button.vx-sent-row.active, button.vx-sent-row:hover { background: rgba(148,163,1
 .vx-scan-take { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; }
 .vx-scan-take a { color: var(--vx-accent); font-weight: 600; text-decoration: none; }
 .vx-desk-note { font-size: 12px; margin: 0 0 6px; }
+
+/* ---- Connect Claude (hosted MCP) ---- */
+.vx-mcp-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.vx-mcp-form input { flex: 1 1 200px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--vx-border);
+  background: transparent; color: inherit; }
+.vx-mcp-fresh { display: grid; gap: 8px; margin: 10px 0; }
+.vx-mcp-code { display: flex; gap: 8px; align-items: flex-start; background: rgba(148,163,184,0.08);
+  border-radius: 10px; padding: 8px 10px; overflow-x: auto; }
+.vx-mcp-code code, .vx-mcp-code pre { flex: 1; margin: 0; font-family: var(--vx-font-mono); font-size: 12px;
+  white-space: pre-wrap; word-break: break-all; }
+.vx-mcp-tokens { width: 100%; font-size: 13px; border-collapse: collapse; margin-top: 10px; }
+.vx-mcp-tokens th, .vx-mcp-tokens td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--vx-border); }
+@media (max-width: 600px) { .vx-mcp-tokens th:nth-child(3), .vx-mcp-tokens td:nth-child(3) { display: none; } }
+
+/* ---- Fleet daily review ---- */
+.vx-fleet-review { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: rgba(148,163,184,0.06); }
+.vx-fleet-review-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vx-fleet-review-head h3 { margin: 0; font-size: 16px; }
+.vx-fleet-review-stats { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; font-size: 13px; }
+.vx-fleet-flags { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; font-size: 13px; }
+.vx-fleet-flags li { padding: 8px 10px; border-radius: 8px; background: rgba(245,158,11,0.1); }

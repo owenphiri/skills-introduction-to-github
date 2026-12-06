@@ -100,6 +100,19 @@ CREATE TABLE IF NOT EXISTS positions (
 );
 ALTER TABLE positions ADD COLUMN IF NOT EXISTS stop_loss   DOUBLE PRECISION;
 ALTER TABLE positions ADD COLUMN IF NOT EXISTS take_profit DOUBLE PRECISION;
+
+-- Hosted MCP personal access tokens (only a SHA-256 hash is stored)
+CREATE TABLE IF NOT EXISTS mcp_tokens (
+    id           SERIAL PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name         VARCHAR(60) NOT NULL,
+    prefix       VARCHAR(16) NOT NULL,
+    token_hash   VARCHAR(64) NOT NULL UNIQUE,
+    created_at   TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
+    last_used_at TIMESTAMP,
+    revoked_at   TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_mcp_tokens_user ON mcp_tokens(user_id);
 CREATE INDEX IF NOT EXISTS ix_positions_symbol ON positions(symbol);
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -149,6 +162,7 @@ ALTER TABLE conversations    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE broker_accounts  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE positions        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mcp_tokens       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE kyc_records      ENABLE ROW LEVEL SECURITY;
 

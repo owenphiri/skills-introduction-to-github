@@ -24,4 +24,5 @@ export const fleetService = {
   resume: (id) => api.post(`/api/fleet/${id}/resume`),
   stop: (id) => api.del(`/api/fleet/${id}`),
   run: () => api.post("/api/fleet/run"),
+  review: () => api.get("/api/fleet/review"),
 };

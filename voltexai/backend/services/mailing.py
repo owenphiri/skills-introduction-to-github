@@ -154,6 +154,40 @@ def broadcast(db: Session, subject: str, body_html: str, *, segment: str = "all"
 
 
 # ----------------------------- automated digest -----------------------------
+DEFAULT_INTRO = ("Your weekly VoltexAI edge — top higher-timeframe setups and the news "
+                 "that moves them. Educational only, not financial advice.")
+
+
+def _paragraphs(text: str) -> str:
+    import html as _html
+    return "".join(f"<p>{_html.escape(p.strip())}</p>" for p in text.split("\n\n") if p.strip())
+
+
+def _digest_intro(top: list, cal: list) -> str:
+    """A short Claude-written intro from this week's real numbers, or the default line."""
+    from . import ai_writer
+    if not ai_writer.configured():
+        return _paragraphs(DEFAULT_INTRO)
+    facts: dict = {
+        "setups": [{"symbol": s["symbol"], "bias": s["direction"], "grade": s.get("grade"),
+                    "reward_to_risk": s.get("risk_reward_tp3")} for s in top],
+        "high_impact_events": [{"event": e.get("event"), "currency": e.get("currency"),
+                                "when": e.get("time_cat") or e.get("countdown")} for e in cal],
+    }
+    try:
+        from . import sentiment_service
+        s = sentiment_service.overview()
+        facts["market_mood"] = {"fear_greed": s.get("fear_greed"), "label": s.get("label"),
+                                "bullish_pct": s.get("bullish_pct")}
+    except Exception:
+        pass
+    text = ai_writer.write(
+        "Write the opening of this week's VoltexAI email digest: what the setups and the "
+        "event calendar below show for the week. Mention that it is educational, not advice.",
+        facts, max_words=90)
+    return _paragraphs(text or DEFAULT_INTRO)
+
+
 def _digest_html() -> tuple[str, str]:
     """Compose the weekly digest from live signals + the news calendar."""
     from . import signal_engine
@@ -177,9 +211,9 @@ def _digest_html() -> tuple[str, str]:
         f'{e.get("time_cat") or e.get("countdown","soon")}</li>' for e in cal) \
         or "<li>No high-impact events flagged this week.</li>"
 
+    intro = _digest_intro(top, cal)
     body = (
-        '<p>Your weekly VoltexAI edge — top higher-timeframe setups and the news that '
-        'moves them. Educational only, not financial advice.</p>'
+        f'{intro}'
         '<h3 style="margin:16px 0 6px">Top quality setups</h3>'
         '<table style="border-collapse:collapse;font-size:13px;width:100%">'
         '<tr style="color:#8b97ac"><td style="padding:6px 10px">Symbol</td>'

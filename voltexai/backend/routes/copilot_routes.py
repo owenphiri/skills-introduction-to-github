@@ -211,7 +211,7 @@ async def confirm(proposal_id: int, user: User = Depends(get_current_user),
     venue = order.get("venue") or broker.name
     from ..data.instruments import get_instrument
     is_stock = (get_instrument(p.symbol) or {}).get("asset_class") == "stocks"
-    attached = venue == "oanda" or (venue == "alpaca" and is_stock and p.qty.is_integer())
+    attached = venue in ("oanda", "paper") or (venue == "alpaca" and is_stock and p.qty.is_integer())
     return {
         "proposal": copilot_tools.proposal_dict(p), "order": order,
         "protection": ("Stop loss and take profit were sent with the order."
