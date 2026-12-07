@@ -5,6 +5,59 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { marketsService } from "../services/markets";
 import { copilotService } from "../services/copilot";
+import { api } from "../services/api";
+import { TvMiniQuote } from "./TvMiniQuote";
+
+const VERDICT_STYLE = { LONG: "up", BUY: "up", SHORT: "down", SELL: "down" };
+const fmt = (p) => (p === null || p === undefined ? "—"
+  : Number(p).toLocaleString(undefined, { maximumFractionDigits: p >= 100 ? 2 : 5 }));
+
+function DeepPanel({ symbol, deep, quote, onFocus, symbols }) {
+  const e = deep?.entry || {};
+  const liq = deep?.liquidity || {};
+  const live = deep && !String(deep.data_source || "").includes("synthetic");
+  const tone = VERDICT_STYLE[String(deep?.verdict || "").toUpperCase()] || "flat";
+  return (
+    <aside className="vx-deep" aria-label="VoltexAI Deep Analysis">
+      <div className="vx-deep-head">
+        <span className="vx-stage-eyebrow">VoltexAI Deep Analysis</span>
+        <select value={symbol} onChange={(ev) => onFocus(ev.target.value)} aria-label="Market">
+          {symbols.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+      </div>
+      {!deep ? <p className="vx-muted">Analysing {symbol}…</p> : (
+        <>
+          <div className="vx-deep-verdict">
+            <b className={`vx-deep-tag ${tone}`}>{deep.verdict}</b>
+            {deep.grade && deep.grade !== "—" && <span className="vx-chip">Grade {deep.grade}</span>}
+            <span className="vx-muted">{deep.label}</span>
+          </div>
+          <p className="vx-deep-headline">{deep.headline}</p>
+          <div className="vx-deep-grid">
+            <span>{deep.bias?.timeframe} bias</span><b>{deep.bias?.direction?.replace("_", " ")}</b>
+            <span>{e.timeframe} entry</span><b>{e.direction?.replace("_", " ")}</b>
+            {e.entry && <><span>Entry · Stop</span><b>{fmt(e.entry)} · <i className="vx-down">{fmt(e.stop_loss)}</i></b></>}
+            {e.tp1 && <><span>Targets</span><b className="vx-up">{fmt(e.tp1)} · {fmt(e.tp2)}</b></>}
+            {liq.range?.zone && <><span>Range zone</span><b>{liq.range.zone} (EQ {fmt(liq.range.equilibrium)})</b></>}
+            {liq.likely_draw && <><span>Liquidity draw</span><b>{liq.likely_draw}</b></>}
+            {deep.session?.label && <><span>Session</span><b>{deep.session.label}</b></>}
+          </div>
+          {(liq.sweep || liq.stance) && <p className="vx-deep-note">💧 {liq.sweep || liq.stance}</p>}
+          <p className="vx-deep-src">
+            <span className={`vx-src-badge ${live ? "live" : "sim"}`}>
+              {live ? `Live candles · ${deep.data_source}` : "Simulated candles"}</span>
+            {quote && <span className="vx-mono"> VoltexAI feed {fmt(quote.price)}</span>}
+          </p>
+        </>
+      )}
+      <div className="vx-deep-tv">
+        <small className="vx-muted">TradingView live · compare the price</small>
+        <TvMiniQuote symbol={symbol} height={140} />
+      </div>
+      <Link to={`/topdown?symbol=${symbol}`} className="vx-btn-ghost vx-btn-sm vx-deep-more">Full top-down →</Link>
+    </aside>
+  );
+}
 
 export const GROUPS = [
   { id: "metals", label: "Gold & Metals", symbols: ["XAUUSD", "XAGUSD"] },
@@ -27,6 +80,8 @@ export default function MarketStage3D() {
   const [manualUntil, setManualUntil] = useState(0);
   const [source, setSource] = useState("");
   const [noWebgl, setNoWebgl] = useState(false);
+  const [focus, setFocus] = useState("XAUUSD");
+  const [deep, setDeep] = useState(null);
   const reduced = useMemo(prefersReducedMotion, []);
 
   // build the 3D stage once
@@ -36,7 +91,8 @@ export default function MarketStage3D() {
       if (disposed || !host.current) return;
       if (!webglAvailable()) { setNoWebgl(true); return; }
       try {
-        stage.current = createMarketStage(host.current, { reducedMotion: reduced });
+        stage.current = createMarketStage(host.current, { reducedMotion: reduced,
+          onPick: (s) => setFocus(s) });
         stage.current.setGroup(GROUPS[0].symbols);
       } catch { setNoWebgl(true); }
     });
@@ -56,18 +112,32 @@ export default function MarketStage3D() {
     return () => { alive = false; ws?.close?.(); };
   }, []);
 
-  // real gold candles for the ribbon (refreshed every 5 minutes)
+  // candles for the focused market's ribbon (refreshed every 5 minutes)
   useEffect(() => {
     let alive = true;
-    const load = () => copilotService.candles("XAUUSD", "H1", 60).then((r) => {
+    setDeep(null);
+    const load = () => copilotService.candles(focus, "H1", 60).then((r) => {
       if (!alive) return;
       setSource(r.data_source || "");
-      stage.current?.setCandles(r.candles);
+      stage.current?.setCandles(r.candles, focus);
     }).catch(() => {});
     const first = setTimeout(load, 400);          // after the stage has mounted
     const t = setInterval(load, 300000);
     return () => { alive = false; clearTimeout(first); clearInterval(t); };
-  }, []);
+  }, [focus]);
+
+  // VoltexAI Deep Analysis for the focused market, drawn into the 3D ribbon
+  useEffect(() => {
+    let alive = true;
+    const load = () => api.get(`/api/signals/deep/${focus}?mode=day`).then((d) => {
+      if (!alive) return;
+      setDeep(d);
+      stage.current?.setLevels(d.levels);
+    }).catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => { alive = false; clearInterval(t); stage.current?.setLevels([]); };
+  }, [focus]);
 
   useEffect(() => { stage.current?.setQuotes(quotes); }, [quotes]);
 
@@ -94,6 +164,7 @@ export default function MarketStage3D() {
   const live = source && source !== "synthetic";
 
   return (
+    <div className="vx-stage-wrap">
     <section className="vx-stage" aria-label="Live market stage">
       <div ref={host} className="vx-stage-canvas" aria-hidden="true" />
       {noWebgl && (
@@ -134,17 +205,19 @@ export default function MarketStage3D() {
             <b>{g.label}</b>
             {leader && <> · biggest move: {leader.symbol} <span className={leader.change_pct >= 0 ? "vx-up" : "vx-down"}>
               {leader.change_pct >= 0 ? "+" : ""}{Number(leader.change_pct).toFixed(2)}%</span></>}
-            {" · "}bar height = today's % move
+            {" · "}bar height = today's % move · click a bar to analyse it
           </p>
           <div className="vx-stage-cta">
             <Link to="/desk" className="vx-btn-primary vx-btn-sm">Trade it on the Desk</Link>
             <Link to="/topdown?symbol=XAUUSD" className="vx-btn-ghost vx-btn-sm">Gold top-down</Link>
             <span className={`vx-src-badge ${live ? "live" : "sim"}`}>
-              {live ? `Candles · ${source}` : source ? "Simulated candles" : "Loading…"}
+              {live ? `${focus} candles · ${source}` : source ? "Simulated candles" : "Loading…"}
             </span>
           </div>
         </div>
       </div>
     </section>
+    <DeepPanel symbol={focus} deep={deep} quote={quotes[focus]} onFocus={setFocus} symbols={ALL} />
+    </div>
   );
 }

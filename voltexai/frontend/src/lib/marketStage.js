@@ -54,7 +54,7 @@ function goldBarGeometry() {
   return g;
 }
 
-export function createMarketStage(host, { reducedMotion = false } = {}) {
+export function createMarketStage(host, { reducedMotion = false, onPick = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -135,11 +135,25 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
   let trendLine = null;
   let lastCandle = null;
   let scaleY = null;
+  let focusSymbol = "XAUUSD";
+  let rawCandles = [];
+  let rawLevels = [];
+  let levelObjs = [];
+  const ribbonTitle = makeLabel(900, 90);
+  ribbonTitle.scale.multiplyScalar(0.75);
+  ribbon.add(ribbonTitle);
+
+  const LEVEL_COLORS = { entry: 0x60a5fa, sl: 0xef4444, tp: 0x22c55e, eq: 0xa1a1aa, liquidity: 0xf59e0b };
+  const levelGeo = new THREE.BoxGeometry(1, 0.035, 0.035);
+  const levelMats = Object.fromEntries(Object.entries(LEVEL_COLORS).map(([k, c]) => [k,
+    new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: k === "eq" ? 0.55 : 0.9 })]));
 
   function clearRibbon() {
     candleMeshes.forEach((m) => ribbon.remove(m));
     candleMeshes = [];
     if (trendLine) { ribbon.remove(trendLine); trendLine.geometry.dispose(); trendLine = null; }
+    levelObjs.forEach((o) => { ribbon.remove(o); if (o.isSprite) o.dispose(); });
+    levelObjs = [];
   }
 
   function placeCandle(i, c, meshes) {
@@ -155,14 +169,29 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
     wick.material = body.material;
   }
 
-  function setCandles(candles) {
+  function setCandles(candles, symbol) {
+    if (symbol) focusSymbol = symbol;
+    rawCandles = candles || [];
+    build();
+  }
+
+  function setLevels(levels) {
+    rawLevels = levels || [];
+    build();
+  }
+
+  function build() {
     clearRibbon();
-    const cs = (candles || []).slice(-44);
+    const cs = rawCandles.slice(-44);
     if (cs.length < 2) return;
-    const lo = Math.min(...cs.map((c) => c.low));
-    const hi = Math.max(...cs.map((c) => c.high));
+    let lo = Math.min(...cs.map((c) => c.low));
+    let hi = Math.max(...cs.map((c) => c.high));
+    const span0 = hi - lo || 1;
+    // widen the scale to show analysis levels near price (far ones are skipped)
+    const near = rawLevels.filter((l) => l.price > lo - span0 * 1.5 && l.price < hi + span0 * 1.5);
+    near.forEach((l) => { lo = Math.min(lo, l.price); hi = Math.max(hi, l.price); });
     const span = hi - lo || 1;
-    scaleY = (p) => 0.4 + ((p - (lo - span * 0.1)) / (span * 1.3)) * 5.2;
+    scaleY = (p) => 0.4 + ((p - (lo - span * 0.08)) / (span * 1.16)) * 5.2;
     cs.forEach((c, i) => {
       const meshes = [new THREE.Mesh(bodyGeo, matUp), new THREE.Mesh(wickGeo, matUp)];
       placeCandle(i, c, meshes);
@@ -174,9 +203,26 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
       new THREE.LineBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.9 }));
     ribbon.add(trendLine);
     lastCandle = { index: cs.length - 1, candle: { ...cs[cs.length - 1] } };
+
+    // analysis levels: a glowing line across the ribbon with a tag on the right
+    const width = cs.length * 0.24 + 0.6;
+    near.forEach((l) => {
+      const line = new THREE.Mesh(levelGeo, levelMats[l.kind] || levelMats.eq);
+      line.scale.x = width;
+      line.position.set(width / 2 - 0.4, scaleY(l.price), 0.2);
+      const tag = makeLabel(560, 80);
+      tag.scale.multiplyScalar(0.72);
+      tag.position.set(width + 1.5, scaleY(l.price), 0.2);
+      tag.redraw([{ text: `${l.label.replace(/ \(.*\)$/, "")} ${fmtPrice(l.price)}`, size: 42,
+        color: `#${(LEVEL_COLORS[l.kind] || 0xa1a1aa).toString(16).padStart(6, "0")}` }]);
+      ribbon.add(line); ribbon.add(tag);
+      levelObjs.push(line, tag);
+    });
+    ribbonTitle.position.set(width / 2 - 0.4, 6.1, 0);
+    ribbonTitle.redraw([{ text: `${focusSymbol} · 1H · Deep Analysis`, size: 46, color: "#fde68a" }]);
   }
 
-  function tickGold(price) {
+  function tickFocus(price) {
     if (!lastCandle || !scaleY || !price) return;
     const c = lastCandle.candle;
     c.close = price; c.high = Math.max(c.high, price); c.low = Math.min(c.low, price);
@@ -219,8 +265,9 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
         { text: fmtPrice(g.price), size: 74 },
         { text: fmtPct(g.change_pct), size: 46, color: g.change_pct >= 0 ? "#4ade80" : "#f87171" },
       ]);
-      tickGold(g.price);
     }
+    const f = quotes[focusSymbol];
+    if (f) tickFocus(f.price);
     barItems.forEach((b) => {
       const x = quotes[b.symbol];
       if (!x) return;
@@ -248,11 +295,11 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
       const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       camBase.z = Math.max(15.5, 6.6 / (halfFov * aspect));
     } else {
-      goldHome = new THREE.Vector3(-5.2, 1.6, 1.2);
-      ribbon.position.set(-1.4, 0, -3.6);
+      goldHome = new THREE.Vector3(-4.6, 1.6, 1.6);
+      ribbon.position.set(-2.4, 0, -3.6);
       bars.position.set(2.6, 0, 2.2);
       lookAt.set(1.2, 2.2, 0);
-      camBase.set(1.2, 5.6, aspect < 1.4 ? 19 : 15.5);
+      camBase.set(1.2, 5.6, aspect < 1.7 ? 18.5 : 15.5);
     }
     gold.position.copy(goldHome);
     halo.position.set(goldHome.x, 0.02, goldHome.z);
@@ -283,6 +330,21 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
     pointer.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
   };
   host.addEventListener("pointermove", onMove);
+
+  // click a bar to focus that market
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function hitBar(e) {
+    const r = host.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(barItems.map((b) => b.mesh), false)[0];
+    return hit ? barItems.find((b) => b.mesh === hit.object) : null;
+  }
+  const onClick = (e) => { const b = hitBar(e); if (b && onPick) onPick(b.symbol); };
+  const onHover = (e) => { host.style.cursor = hitBar(e) ? "pointer" : ""; };
+  host.addEventListener("click", onClick);
+  host.addEventListener("pointermove", onHover);
 
   let visible = true;
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.05 });
@@ -336,11 +398,17 @@ export function createMarketStage(host, { reducedMotion = false } = {}) {
   return {
     setQuotes,
     setCandles,
+    setLevels,
     setGroup,
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect(); io.disconnect();
       host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointermove", onHover);
+      host.removeEventListener("click", onClick);
+      ribbonTitle.dispose();
+      levelGeo.dispose();
+      Object.values(levelMats).forEach((m) => m.dispose());
       clearRibbon();
       barItems.forEach((b) => { b.mesh.material.dispose(); b.label.dispose(); });
       goldLabel.dispose();
