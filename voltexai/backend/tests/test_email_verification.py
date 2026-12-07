@@ -43,6 +43,16 @@ def test_auto_mode_follows_email_provider(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "console")
     assert settings.verification_required is False
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "resend")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    assert settings.verification_required is False         # can't send: never lock users out
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_test")
+    assert settings.verification_required is True
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "smtp")
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "SMTP_USER", "")
+    assert settings.verification_required is False
+    monkeypatch.setattr(settings, "SMTP_USER", "me@gmail.com")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "app-password")
     assert settings.verification_required is True
     monkeypatch.setattr(settings, "REQUIRE_EMAIL_VERIFICATION", "false")
     assert settings.verification_required is False
