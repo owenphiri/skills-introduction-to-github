@@ -75,6 +75,13 @@ class Settings(BaseSettings):
     TWELVEDATA_API_KEY: str = os.getenv("TWELVEDATA_API_KEY", "")
     FINNHUB_API_KEY: str = os.getenv("FINNHUB_API_KEY", "")
     ALPHAVANTAGE_API_KEY: str = os.getenv("ALPHAVANTAGE_API_KEY", "")
+    # Twelve Data plan limits (free: 8/min, 800/day). Quotes may use credits only
+    # beyond TWELVEDATA_CANDLE_RESERVE, which is kept for analysis candles.
+    TWELVEDATA_CREDITS_PER_MIN: int = int(os.getenv("TWELVEDATA_CREDITS_PER_MIN", "8"))
+    TWELVEDATA_CREDITS_PER_DAY: int = int(os.getenv("TWELVEDATA_CREDITS_PER_DAY", "800"))
+    TWELVEDATA_CANDLE_RESERVE: int = int(os.getenv("TWELVEDATA_CANDLE_RESERVE", "300"))
+    # how long a real vendor quote is reused before asking the vendor again
+    VENDOR_QUOTE_REFRESH_S: float = float(os.getenv("VENDOR_QUOTE_REFRESH_S", "60"))
     MARKET_CACHE_TTL: float = float(os.getenv("MARKET_CACHE_TTL", "12"))   # seconds
 
     # --- Voltex Signals SaaS (TradingView -> engine -> Telegram/MT5) ---
@@ -174,6 +181,14 @@ class Settings(BaseSettings):
     # Kept as a STRING: a list-typed field would make pydantic-settings try to
     # JSON-decode the CORS_ORIGINS env var and crash on a plain URL value.
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "")
+    # Also allow this project's own deployment and preview URLs, which change on
+    # every deploy: voltexai-<hash>-prime-axis-ict-trade.vercel.app,
+    # voltexai-git-<branch>-prime-axis-ict-trade.vercel.app and Netlify previews.
+    # Only this Vercel team / Netlify site can create addresses that match.
+    CORS_ORIGIN_REGEX: str = os.getenv(
+        "CORS_ORIGIN_REGEX",
+        r"^https://(voltexai(-[a-z0-9]+)*-prime-axis-ict-trade\.vercel\.app"
+        r"|([a-z0-9-]+--)?prismatic-gumption-007f35\.netlify\.app)$")
 
     class Config:
         env_file = ".env"

@@ -19,6 +19,7 @@ candles are reproducible.
 from __future__ import annotations
 
 import hashlib
+import asyncio
 import math
 import time
 from dataclasses import dataclass
@@ -147,6 +148,9 @@ async def _live_crypto_price(symbol: str) -> float | None:
 
 
 _quote_cache: dict[str, tuple["Quote", float]] = {}   # symbol -> (quote, cached_at)
+_last_real: dict[str, tuple["Quote", float]] = {}     # last vendor quote per symbol
+_STALE_REAL_MAX_S = 30 * 60                            # serve a real price up to 30 min old
+_QUOTE_FANOUT = asyncio.Semaphore(8)                   # parallel quote fetches
 
 
 def _make_quote(symbol: str, inst: dict, price: float, prev: float,
@@ -185,19 +189,13 @@ async def _fetch_quote(symbol: str, inst: dict) -> "Quote":
             q.spread = round(streamed["ask"] - streamed["bid"], 8)
             return q
 
-    # 1) real vendor (Twelve Data covers FX/metals/crypto/indices/stocks; Finnhub stocks)
-    if provider != "synthetic":
-        real = await data_providers.twelvedata_quote(symbol)
-        if real is None:
-            real = await data_providers.alphavantage_quote(symbol)
-        if real is None and inst["asset_class"] == "stocks":
-            real = await data_providers.finnhub_quote(symbol)
-        if real:
-            return _make_quote(symbol, inst, real["price"], real["prev_close"],
-                               real["high"], real["low"], real["source"])
+    # 1) a real vendor quote fetched recently: reuse it (vendor credits are scarce)
+    last = _last_real.get(symbol)
+    if provider != "synthetic" and last and t - last[1] < settings.VENDOR_QUOTE_REFRESH_S:
+        return last[0]
 
-    # 2) live crypto via Binance (no key needed)
-    if provider != "synthetic":
+    # 2) crypto: Binance public data first (free, no key, no credit limits)
+    if provider != "synthetic" and symbol in _BINANCE:
         price = await _live_crypto_price(symbol)
         if price is not None:
             ratio = price / _synthetic_price(symbol, t)
@@ -206,7 +204,23 @@ async def _fetch_quote(symbol: str, inst: dict) -> "Quote":
             return _make_quote(symbol, inst, price, prev,
                                max(samples), min(samples), "binance")
 
-    # 3) built-in synthetic feed (always works, zero config)
+    # 3) real vendor (Twelve Data covers FX/metals/crypto/indices/stocks; Finnhub stocks)
+    if provider != "synthetic":
+        real = await data_providers.twelvedata_quote(symbol)
+        if real is None:
+            real = await data_providers.alphavantage_quote(symbol)
+        if real is None and inst["asset_class"] == "stocks":
+            real = await data_providers.finnhub_quote(symbol)
+        if real:
+            q = _make_quote(symbol, inst, real["price"], real["prev_close"],
+                            real["high"], real["low"], real["source"])
+            _last_real[symbol] = (q, t)
+            return q
+        # vendor busy or over its limit: the last real price beats a simulated one
+        if last and t - last[1] < _STALE_REAL_MAX_S:
+            return last[0]
+
+    # 4) built-in synthetic feed (always works, zero config)
     price = _synthetic_price(symbol, t)
     prev = _synthetic_price(symbol, t - 86400)
     samples = [_synthetic_price(symbol, t - i * 3600) for i in range(24)]
@@ -227,12 +241,12 @@ async def get_quote(symbol: str) -> Quote | None:
 
 
 async def get_quotes(symbols: list[str]) -> list[dict]:
-    out = []
-    for s in symbols:
-        q = await get_quote(s)
-        if q:
-            out.append(q.as_dict())
-    return out
+    """Quotes for many symbols, fetched in parallel (order preserved)."""
+    async def one(s):
+        async with _QUOTE_FANOUT:
+            return await get_quote(s)
+    quotes = await asyncio.gather(*(one(s) for s in symbols), return_exceptions=True)
+    return [q.as_dict() for q in quotes if q and not isinstance(q, Exception)]
 
 
 def get_candles(symbol: str, timeframe: str = "M15", count: int = 200) -> list[dict]:

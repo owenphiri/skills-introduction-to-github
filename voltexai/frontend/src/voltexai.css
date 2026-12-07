@@ -3568,3 +3568,4 @@ button.vx-sent-row.active, button.vx-sent-row:hover { background: rgba(148,163,1
 .vx-tv-mini { width: 100%; overflow: hidden; }
 .vx-deep-more { align-self: flex-start; text-decoration: none; }
 @media (max-width: 1000px) { .vx-stage-wrap { grid-template-columns: minmax(0, 1fr); } }
+.vx-route-loading { min-height: 60vh; display: flex; align-items: center; justify-content: center; color: var(--vx-text-dim, #9aa4b2); font-size: 14px; }

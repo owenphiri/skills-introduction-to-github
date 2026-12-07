@@ -93,6 +93,8 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins(),
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
+    max_age=3600,                       # browsers reuse a preflight answer for an hour
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from . import signal_engine, market_service as mkt, data_providers
 from ..data.instruments import ALL_SYMBOLS, list_by_class, ASSET_CLASSES
+from .ttl_cache import ttl_cache
 
 
 def _label(score: int) -> str:
@@ -38,6 +39,7 @@ def _instrument_bias(symbol: str) -> tuple[float, float]:
     return bias, mom
 
 
+@ttl_cache(30)
 def overview() -> dict:
     per_symbol = []
     bull = bear = 0

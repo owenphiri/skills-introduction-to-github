@@ -16,77 +16,77 @@ import { CookieConsent } from "./components/CookieConsent";
 import { CommandBar } from "./components/CommandBar";
 
 import Landing from "./pages/Landing";
-import Markets from "./pages/Markets";
-import Signals from "./pages/Signals";
-import PropFirms from "./pages/PropFirms";
-import Brokers from "./pages/Brokers";
-import AUM from "./pages/AUM";
-import RealEstate from "./pages/RealEstate";
-import RealEstateProperty from "./pages/RealEstateProperty";
-import AdminRealEstate from "./pages/AdminRealEstate";
-import Products from "./pages/Products";
-import Academy from "./pages/Academy";
-import Scanner from "./pages/Scanner";
-import Competition from "./pages/Competition";
-import Store from "./pages/Store";
-import Pay from "./pages/Pay";
-import Wallet from "./pages/Wallet";
-import Vision from "./pages/Vision";
-import Patterns from "./pages/Patterns";
-import TopDown from "./pages/TopDown";
-import Success from "./pages/Success";
-import Sentiment from "./pages/Sentiment";
-import Live from "./pages/Live";
-import Resources from "./pages/Resources";
-import Community from "./pages/Community";
-import Travel from "./pages/Travel";
-import Dashboard from "./pages/Dashboard";
-import Sitemap from "./pages/Sitemap";
-import About from "./pages/About";
-import Support from "./pages/Support";
-import Contact from "./pages/Contact";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import Security from "./pages/Security";
-import RiskDisclosure from "./pages/RiskDisclosure";
-import PitchDeck from "./pages/PitchDeck";
-import Careers from "./pages/Careers";
-import CSR from "./pages/CSR";
-import Foundation from "./pages/Foundation";
-import Press from "./pages/Press";
-import TV from "./pages/TV";
-import Media from "./pages/Media";
-import Podcast from "./pages/Podcast";
-import Blog from "./pages/Blog";
-import Offers from "./pages/Offers";
-import Awards from "./pages/Awards";
-import FAQ from "./pages/FAQ";
-import Journal from "./pages/Journal";
-import Calculators from "./pages/Calculators";
-import EAs from "./pages/EAs";
-import SignalsPro from "./pages/SignalsPro";
-import Autopilot from "./pages/Autopilot";
-import Desk from "./pages/Desk";
-import AdminSignals from "./pages/AdminSignals";
-import AdminCoins from "./pages/AdminCoins";
-import AdminResults from "./pages/AdminResults";
-import Referrals from "./pages/Referrals";
-import AdminAnalytics from "./pages/AdminAnalytics";
+const Markets = lazy(() => import("./pages/Markets"));
+const Signals = lazy(() => import("./pages/Signals"));
+const PropFirms = lazy(() => import("./pages/PropFirms"));
+const Brokers = lazy(() => import("./pages/Brokers"));
+const AUM = lazy(() => import("./pages/AUM"));
+const RealEstate = lazy(() => import("./pages/RealEstate"));
+const RealEstateProperty = lazy(() => import("./pages/RealEstateProperty"));
+const AdminRealEstate = lazy(() => import("./pages/AdminRealEstate"));
+const Products = lazy(() => import("./pages/Products"));
+const Academy = lazy(() => import("./pages/Academy"));
+const Scanner = lazy(() => import("./pages/Scanner"));
+const Competition = lazy(() => import("./pages/Competition"));
+const Store = lazy(() => import("./pages/Store"));
+const Pay = lazy(() => import("./pages/Pay"));
+const Wallet = lazy(() => import("./pages/Wallet"));
+const Vision = lazy(() => import("./pages/Vision"));
+const Patterns = lazy(() => import("./pages/Patterns"));
+const TopDown = lazy(() => import("./pages/TopDown"));
+const Success = lazy(() => import("./pages/Success"));
+const Sentiment = lazy(() => import("./pages/Sentiment"));
+const Live = lazy(() => import("./pages/Live"));
+const Resources = lazy(() => import("./pages/Resources"));
+const Community = lazy(() => import("./pages/Community"));
+const Travel = lazy(() => import("./pages/Travel"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Sitemap = lazy(() => import("./pages/Sitemap"));
+const About = lazy(() => import("./pages/About"));
+const Support = lazy(() => import("./pages/Support"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Security = lazy(() => import("./pages/Security"));
+const RiskDisclosure = lazy(() => import("./pages/RiskDisclosure"));
+const PitchDeck = lazy(() => import("./pages/PitchDeck"));
+const Careers = lazy(() => import("./pages/Careers"));
+const CSR = lazy(() => import("./pages/CSR"));
+const Foundation = lazy(() => import("./pages/Foundation"));
+const Press = lazy(() => import("./pages/Press"));
+const TV = lazy(() => import("./pages/TV"));
+const Media = lazy(() => import("./pages/Media"));
+const Podcast = lazy(() => import("./pages/Podcast"));
+const Blog = lazy(() => import("./pages/Blog"));
+const Offers = lazy(() => import("./pages/Offers"));
+const Awards = lazy(() => import("./pages/Awards"));
+const FAQ = lazy(() => import("./pages/FAQ"));
+const Journal = lazy(() => import("./pages/Journal"));
+const Calculators = lazy(() => import("./pages/Calculators"));
+const EAs = lazy(() => import("./pages/EAs"));
+const SignalsPro = lazy(() => import("./pages/SignalsPro"));
+const Autopilot = lazy(() => import("./pages/Autopilot"));
+const Desk = lazy(() => import("./pages/Desk"));
+const AdminSignals = lazy(() => import("./pages/AdminSignals"));
+const AdminCoins = lazy(() => import("./pages/AdminCoins"));
+const AdminResults = lazy(() => import("./pages/AdminResults"));
+const Referrals = lazy(() => import("./pages/Referrals"));
+const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 
-import Login from "./pages/Login";
-import Signup from "./pages/Signup";
-import Forgot from "./pages/Forgot";
-import Reset from "./pages/Reset";
-import Pricing from "./pages/Pricing";
-import Account from "./pages/Account";
-import Terminal from "./pages/Terminal";
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Forgot = lazy(() => import("./pages/Forgot"));
+const Reset = lazy(() => import("./pages/Reset"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Account = lazy(() => import("./pages/Account"));
+const Terminal = lazy(() => import("./pages/Terminal"));
 // Copilot pulls in the charting library, so it loads on demand.
 const Copilot = lazy(() => import("./pages/Copilot"));
 const StrategyBuilder = lazy(() => import("./pages/StrategyBuilder"));
-import Trade from "./pages/Trade";
-import Reconciliation from "./pages/Reconciliation";
-import Verify from "./pages/Verify";
-import Kyc from "./pages/Kyc";
+const Trade = lazy(() => import("./pages/Trade"));
+const Reconciliation = lazy(() => import("./pages/Reconciliation"));
+const Verify = lazy(() => import("./pages/Verify"));
+const Kyc = lazy(() => import("./pages/Kyc"));
 
 import "./voltexai.css";
 
@@ -103,6 +103,7 @@ export default function App() {
         <ReferralCapture />
         <CookieConsent />
         <CommandBar />
+        <Suspense fallback={<div className="vx-route-loading" role="status">Loading…</div>}>
         <Routes>
           {/* Public marketing + data surfaces */}
           <Route path="/" element={<Landing />} />
@@ -286,6 +287,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
     </LanguageProvider>
