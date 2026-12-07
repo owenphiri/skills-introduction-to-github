@@ -86,3 +86,13 @@ def test_binance_failure_falls_back(monkeypatch):
 def test_per_symbol_signal_reports_its_data_source(client):
     sig = client.get("/api/signals/EURUSD?timeframe=H1").json()
     assert sig["data_source"] == "synthetic" and sig["symbol"] == "EURUSD"
+
+
+def test_deep_analysis_endpoint(client):
+    r = client.get("/api/signals/deep/XAUUSD?mode=day")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["symbol"] == "XAUUSD" and d["verdict"] and d["data_source"]
+    assert {"range", "pools", "likely_draw"} <= set(d["liquidity"])
+    assert all(lv["price"] and lv["kind"] in {"entry", "sl", "tp", "eq", "liquidity"} for lv in d["levels"])
+    assert client.get("/api/signals/deep/NOPE").status_code == 404

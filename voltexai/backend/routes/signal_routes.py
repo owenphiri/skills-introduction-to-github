@@ -75,6 +75,62 @@ async def topdown_analysis(symbol: str, mode: str = Query("day", pattern="^(day|
     return res
 
 
+_DEEP_CACHE: dict = {}
+_DEEP_TTL_S = 60
+
+
+@router.get("/deep/{symbol}")
+async def deep_analysis(symbol: str, mode: str = Query("day", pattern="^(day|intraday)$")):
+    """VoltexAI Deep Analysis for the landing stage: the top-down verdict, its
+    trade levels, and the liquidity map (range, equilibrium, pools, sweep), all
+    computed from the same candles. Public, cached for a minute."""
+    import time
+    from ..services import live_analysis
+    from ..services.data_providers import BINANCE_PAIRS
+    key = (symbol.upper(), mode)
+    hit = _DEEP_CACHE.get(key)
+    if hit and time.time() - hit[0] < _DEEP_TTL_S:
+        return hit[1]
+    td = await live_analysis.top_down(symbol, mode)
+    if td.get("error"):
+        raise HTTPException(404, td["error"])
+    entry_tf = (td.get("entry") or {}).get("timeframe") or "H1"
+    liq = await live_analysis.liquidity_read(symbol, entry_tf)
+    e = td.get("entry") or {}
+    levels = []
+    if td.get("aligned") and e.get("entry"):
+        levels += [{"price": e["entry"], "kind": "entry", "label": "Entry"},
+                   {"price": e.get("stop_loss"), "kind": "sl", "label": "Stop"}]
+        levels += [{"price": e.get(f"tp{i}"), "kind": "tp", "label": f"TP{i}"} for i in (1, 2, 3)]
+    rng = liq.get("range") or {}
+    if rng.get("equilibrium"):
+        levels.append({"price": rng["equilibrium"], "kind": "eq", "label": "Equilibrium"})
+    draw = liq.get("draw_on_liquidity") or {}
+    for side in ("buy_side", "sell_side"):
+        p = draw.get(side)
+        if p and p.get("price"):
+            levels.append({"price": p["price"], "kind": "liquidity",
+                           "label": f"{p.get('kind', '')} · {p.get('label', '')}".strip(" ·")})
+    out = {
+        "symbol": td["symbol"], "mode": mode, "label": td.get("label"),
+        "verdict": td.get("verdict"), "aligned": td.get("aligned"),
+        "grade": td.get("grade"), "confidence": td.get("combined_confidence"),
+        "headline": td.get("headline"), "bias": td.get("bias"), "entry": e,
+        "session": td.get("session_context"),
+        "liquidity": {"price": liq.get("price"), "range": rng,
+                      "likely_draw": draw.get("likely_draw"),
+                      "sweep": (liq.get("sweep") or {}).get("note"),
+                      "stance": liq.get("stance"),
+                      "pools": (liq.get("pools") or [])[:4]},
+        "levels": [lv for lv in levels if lv.get("price")],
+        "data_source": td.get("data_source"),
+        "data_note": td.get("data_note"),
+        "crypto_live_without_key": td["symbol"] in BINANCE_PAIRS,
+    }
+    _DEEP_CACHE[key] = (time.time(), out)
+    return out
+
+
 @router.get("/{symbol}/rationale")
 async def rationale(symbol: str, timeframe: str = Query("M15"),
                     _: User = Depends(get_current_user)):
