@@ -168,7 +168,7 @@ class Settings(BaseSettings):
 
     # Brute-force throttle on unauthenticated auth endpoints (disable in tests)
     # Email verification before login: "auto" = required whenever a real email
-    # provider is configured (EMAIL_PROVIDER smtp/resend), "true" = always, "false" = never.
+    # provider is configured with its credentials, "true" = always, "false" = never.
     REQUIRE_EMAIL_VERIFICATION: str = os.getenv("REQUIRE_EMAIL_VERIFICATION", "auto")
     # Read the client IP from X-Forwarded-For (set by Render/Vercel proxies).
     TRUST_PROXY_HEADERS: bool = os.getenv(
@@ -202,7 +202,18 @@ class Settings(BaseSettings):
             return True
         if mode in ("false", "0", "no"):
             return False
-        return self.EMAIL_PROVIDER.strip().lower() in ("smtp", "resend")
+        return self.email_ready
+
+    @property
+    def email_ready(self) -> bool:
+        """A real email provider is selected AND its credentials are present, so
+        confirmation emails can actually be sent (never lock users out otherwise)."""
+        provider = (self.EMAIL_PROVIDER or "").strip().lower()
+        if provider == "resend":
+            return bool(self.RESEND_API_KEY)
+        if provider == "smtp":
+            return bool(self.SMTP_HOST and self.SMTP_USER and self.SMTP_PASSWORD)
+        return False
 
     @property
     def is_production(self) -> bool:
@@ -222,6 +233,11 @@ class Settings(BaseSettings):
                 warnings.append("DATABASE_URL is SQLite — use managed Postgres in prod.")
             if not self.ANTHROPIC_API_KEY:
                 warnings.append("ANTHROPIC_API_KEY not set — AI Terminal disabled.")
+            provider = (self.EMAIL_PROVIDER or "").strip().lower()
+            if provider in ("resend", "smtp") and not self.email_ready:
+                warnings.append(f"EMAIL_PROVIDER={provider} but its credentials are missing "
+                                "(RESEND_API_KEY, or SMTP_HOST/SMTP_USER/SMTP_PASSWORD) — "
+                                "emails are not sent and sign-up confirmation is off.")
         return warnings
 
 
