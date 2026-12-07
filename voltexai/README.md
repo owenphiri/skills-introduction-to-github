@@ -505,8 +505,11 @@ and users then see "Invalid email or password".
 **Email confirmation.** Sign-up sends a confirmation link. The link opens
 `/verify`, confirms the address and signs the user straight in. With
 `REQUIRE_EMAIL_VERIFICATION=auto` (the default), confirmation is required only
-when a real email provider is configured, so nobody is locked out while emails
-only go to the log.
+when email can actually be sent: `EMAIL_PROVIDER=resend` with `RESEND_API_KEY`,
+or `EMAIL_PROVIDER=smtp` with `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD`.
+Setting the provider without its credentials never locks anyone out; sign-up
+logs users straight in and startup prints a `CONFIG` warning naming what's
+missing.
 
 | Variable | Value |
 |---|---|
