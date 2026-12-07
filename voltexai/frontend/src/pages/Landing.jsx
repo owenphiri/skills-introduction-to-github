@@ -1,5 +1,5 @@
 // src/pages/Landing.jsx — public marketing front door
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { NavBar } from "../components/NavBar";
 import { Footer } from "../components/Footer";
@@ -12,6 +12,9 @@ import { signalsService } from "../services/signals";
 import { ecosystemService } from "../services/ecosystem";
 import { sessionsService } from "../services/hub";
 import { GlobeMap } from "../components/GlobeMap";
+
+// three.js is ~600 kB, so the 3D stage loads after the page itself
+const MarketStage3D = lazy(() => import("../components/MarketStage3D"));
 
 const FEATURES = [
   { icon: "🧠", title: "AI Trading Terminal",
@@ -86,6 +89,12 @@ export default function Landing() {
           <Link to="/signals" className="vx-panel-link">Open the scanner →</Link>
         </aside>
       </section>
+
+      <div className="vx-container">
+        <Suspense fallback={<div className="vx-stage vx-stage--loading" aria-hidden="true" />}>
+          <MarketStage3D />
+        </Suspense>
+      </div>
 
       {globe && (
         <section className="vx-container vx-hero-globe">
