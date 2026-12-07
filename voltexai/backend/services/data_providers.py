@@ -26,6 +26,71 @@ from ..data.instruments import get_instrument
 logger = logging.getLogger(__name__)
 
 _TD_BASE = "https://api.twelvedata.com"
+
+
+class _CreditBudget:
+    """Keeps Twelve Data calls inside the plan's limits (free: 8 credits a
+    minute, 800 a day). A refused call costs a round trip and returns nothing,
+    so callers skip the vendor when the budget is spent instead of queueing."""
+
+    def __init__(self, per_min: int, per_day: int):
+        import collections
+        import threading
+        self.per_min, self.per_day = per_min, per_day
+        self._minute = collections.deque()
+        self._day_key, self._day_used = None, 0
+        self._cool_until = 0.0
+        self._lock = threading.Lock()
+
+    def take(self, reserve: int = 0) -> bool:
+        """Spend one credit if allowed, keeping `reserve` of today's credits back."""
+        import datetime
+        import time as _t
+        now = _t.time()
+        with self._lock:
+            if now < self._cool_until:
+                return False
+            today = datetime.datetime.utcnow().date()
+            if today != self._day_key:
+                self._day_key, self._day_used = today, 0
+            while self._minute and now - self._minute[0] > 60:
+                self._minute.popleft()
+            if len(self._minute) >= self.per_min or self._day_used >= self.per_day - reserve:
+                return False
+            self._minute.append(now)
+            self._day_used += 1
+            return True
+
+    def refused(self, message: str = "") -> None:
+        """The vendor said the limit is reached: stop calling for a while."""
+        import datetime
+        import time as _t
+        with self._lock:
+            if "day" in (message or "").lower():
+                now = datetime.datetime.utcnow()
+                midnight = (now + datetime.timedelta(days=1)).replace(hour=0, minute=0, second=5)
+                self._cool_until = _t.time() + (midnight - now).total_seconds()
+            else:
+                self._cool_until = _t.time() + 60
+
+    def status(self) -> dict:
+        import time as _t
+        return {"per_min": self.per_min, "per_day": self.per_day, "used_today": self._day_used,
+                "cooling_down_s": max(0, round(self._cool_until - _t.time()))}
+
+
+TD_BUDGET = _CreditBudget(settings.TWELVEDATA_CREDITS_PER_MIN, settings.TWELVEDATA_CREDITS_PER_DAY)
+
+
+def _td_limited(d) -> bool:
+    """True (and back off) when a Twelve Data reply is a rate-limit refusal."""
+    if isinstance(d, dict) and d.get("status") == "error":
+        msg = str(d.get("message", ""))
+        if d.get("code") == 429 or "credits" in msg.lower() or "limit" in msg.lower():
+            TD_BUDGET.refused(msg)
+            logger.info("Twelve Data limit reached: %s", msg[:160])
+            return True
+    return False
 _FH_BASE = "https://finnhub.io/api/v1"
 _AV_BASE = "https://www.alphavantage.co/query"
 
@@ -132,12 +197,20 @@ async def twelvedata_quote(symbol: str) -> dict | None:
     sym = td_symbol(symbol)
     if not key or not sym:
         return None
+    # quotes may only use credits beyond the share kept for analysis candles
+    if not TD_BUDGET.take(reserve=settings.TWELVEDATA_CANDLE_RESERVE):
+        return None
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             r = await client.get(f"{_TD_BASE}/quote",
                                  params={"symbol": sym, "apikey": key})
+            if r.status_code == 429:
+                TD_BUDGET.refused(r.text)
+                return None
             r.raise_for_status()
             d = r.json()
+            if _td_limited(d):
+                return None
             if not isinstance(d, dict) or d.get("status") == "error" or "close" not in d:
                 return None
             close = float(d["close"])
@@ -159,14 +232,21 @@ async def twelvedata_candles(symbol: str, timeframe: str, count: int) -> list[di
     interval = _TD_INTERVAL.get(timeframe.upper())
     if not key or not sym or not interval:
         return None
+    if not TD_BUDGET.take():
+        return None
     try:
         async with httpx.AsyncClient(timeout=6.0) as client:
             r = await client.get(f"{_TD_BASE}/time_series", params={
                 "symbol": sym, "interval": interval,
                 "outputsize": min(count, 500), "apikey": key, "order": "asc",
             })
+            if r.status_code == 429:
+                TD_BUDGET.refused(r.text)
+                return None
             r.raise_for_status()
             d = r.json()
+            if _td_limited(d):
+                return None
             if not isinstance(d, dict) or d.get("status") == "error":
                 return None
             vals = d.get("values") or []

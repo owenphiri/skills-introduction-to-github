@@ -205,3 +205,20 @@ def test_community_feed_and_post(client, free_user):
     assert liked.status_code == 200 and liked.json()["likes"] == 1
     # the new post shows up in the feed
     assert any(p["id"] == pid for p in client.get("/api/community/feed").json()["posts"])
+
+
+def test_cors_allows_project_previews_but_not_strangers(client):
+    def preflight(origin):
+        return client.options("/api/markets/quotes", headers={
+            "Origin": origin, "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization"})
+    for ok in ("https://voltexai.vercel.app",
+               "https://voltexai-dt46y272o-prime-axis-ict-trade.vercel.app",
+               "https://voltexai-git-claude-voltexai-full-d-44dc7a-prime-axis-ict-trade.vercel.app",
+               "https://deploy-preview-76--prismatic-gumption-007f35.netlify.app"):
+        r = preflight(ok)
+        assert r.status_code == 200 and r.headers["access-control-allow-origin"] == ok, ok
+    for bad in ("https://evil.vercel.app", "https://voltexai-x-other-team.vercel.app",
+                "https://voltexai-x-prime-axis-ict-trade.vercel.app.evil.com",
+                "http://voltexai-x-prime-axis-ict-trade.vercel.app"):
+        assert preflight(bad).status_code == 400, bad

@@ -100,10 +100,13 @@ def test_news_board_shape():
 
 # ----------------------------- signal integration -----------------------------
 def test_signal_carries_liquidity_block():
-    # scan a few symbols; any actionable signal must carry the liquidity context
+    # any actionable signal must carry the liquidity context. The simulated feed
+    # moves with the clock, so sample every instrument on several timeframes to be
+    # sure at least one setup is actionable whatever the time of day.
+    from backend.data.instruments import ALL_SYMBOLS
     saw_actionable = False
-    for sym in ("EURUSD", "GBPUSD", "XAUUSD", "BTCUSD", "USDJPY", "SOLUSD"):
-        sig = se.generate(sym, "M15")
+    for sym, tf in ((s, tf) for tf in ("M15", "H1", "H4") for s in ALL_SYMBOLS):
+        sig = se.generate(sym, tf)
         if sig.get("direction") in ("LONG", "SHORT"):
             saw_actionable = True
             assert "liquidity" in sig

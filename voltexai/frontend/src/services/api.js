@@ -102,9 +102,11 @@ async function refreshAccessToken() {
 }
 
 async function request(path, { method = "GET", body, headers = {}, retry = true } = {}) {
+  // Only send Content-Type with a body: on a GET it forces the browser to make an
+  // extra CORS preflight round trip before every request.
   const opts = {
     method,
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: { ...(body !== undefined ? { "Content-Type": "application/json" } : {}), ...headers },
   };
   const access = tokenStore.access;
   if (access) opts.headers["Authorization"] = `Bearer ${access}`;

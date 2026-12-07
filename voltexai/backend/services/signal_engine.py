@@ -15,6 +15,7 @@ Indicators implemented from first principles (no numpy dependency):
 from __future__ import annotations
 
 import time
+from .ttl_cache import ttl_cache
 from datetime import datetime, timedelta, timezone
 
 from . import market_service
@@ -283,6 +284,7 @@ def _liquidity_block(symbol: str, timeframe: str, direction: str,
         return {}
 
 
+@ttl_cache(20, key=lambda symbols, timeframe="M15", *a, **k: (tuple(symbols), timeframe, a, tuple(sorted(k.items()))))
 def scan(symbols: list[str], timeframe: str = "M15",
          min_confidence: int = 5) -> list[dict]:
     """Run the engine across many symbols, return only actionable signals, ranked."""
@@ -299,6 +301,7 @@ def scan(symbols: list[str], timeframe: str = "M15",
 _GRADE_RANK = {"C": 0, "B": 1, "A": 2, "A+": 3}
 
 
+@ttl_cache(30, key=lambda symbols, *a, **k: (tuple(symbols), a, tuple(sorted(k.items()))))
 def quality_scan(symbols: list[str], timeframe: str = "M15", htf: str = "H1",
                  min_grade: str = "A", min_rr: float = 1.8,
                  session_gate: bool = False, limit: int = 0) -> list[dict]:

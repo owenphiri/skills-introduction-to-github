@@ -15,6 +15,7 @@ from ..data.products import PRODUCTS, SOCIALS
 from ..data.community import SEED_POSTS
 from . import platform_stats
 from ..models import Post
+from .ttl_cache import ttl_cache
 
 
 def _spark_from(values: list[float]) -> list[int]:
@@ -27,6 +28,7 @@ def _spark_from(values: list[float]) -> list[int]:
     return [round((v - lo) / (hi - lo) * 100) for v in values]
 
 
+@ttl_cache(20, key=lambda db: "snapshot")
 def snapshot(db: Session) -> dict:
     sent = sentiment_service.overview()
     sess = sessions_data.sessions_status()
