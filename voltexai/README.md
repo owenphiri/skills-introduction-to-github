@@ -402,7 +402,7 @@ cd voltexai/mobile && npm install && npx expo start
 
 ```bash
 cd voltexai/backend && pip install -r requirements-dev.txt
-cd .. && pytest                 # 362 tests
+cd .. && pytest                 # 368 tests
 cd frontend && npm run build    # production build check
 ```
 
@@ -527,7 +527,38 @@ button on the form. Sign-up, login, resend and password reset are rate-limited
 per visitor. Behind Render's proxy the visitor's IP is read from the last
 `X-Forwarded-For` hop (`TRUST_PROXY_HEADERS`, on in production).
 
-### Step 9 — Check it
+### Step 9 — Speed on small servers
+
+The API is tuned to stay quick on Render's free plan, which has about a tenth of
+a CPU:
+
+- **Shared results.** Signal scans, the quality scan, market mood and the
+  dashboard are cached for 20–30 seconds. One visitor's request computes them;
+  everyone else in that window gets the stored answer (repeat requests take a
+  few milliseconds).
+- **Prices within vendor limits.** Quotes are fetched in parallel. Crypto comes
+  from Binance first. A real vendor price is reused for 60 seconds, and kept for
+  up to 30 minutes if the vendor is busy, rather than switching to simulated
+  prices. Twelve Data calls stay inside the free plan (8 a minute, 800 a day),
+  with 300 a day kept for the analysis candles. When Twelve Data reports a
+  limit, the API waits a minute, or until midnight UTC for the daily limit.
+  On a paid Twelve Data plan, raise `TWELVEDATA_CREDITS_PER_MIN` and
+  `TWELVEDATA_CREDITS_PER_DAY`.
+- **Smaller first download.** Each page's code loads only when that page opens
+  (the main file is about 95 kB compressed). Requests without a body skip an
+  extra browser security round trip.
+- **Every project address works.** Besides `voltexai.vercel.app`, the API
+  accepts this project's own Vercel deployment and preview addresses
+  (`voltexai-…-prime-axis-ict-trade.vercel.app`) and its Netlify previews,
+  through `CORS_ORIGIN_REGEX`. Other sites are refused. Add a custom domain to
+  `CORS_ORIGINS`.
+
+For real-time prices on every forex, metal and index market, add the free OANDA
+practice account (section 8): the API streams OANDA's live bid/ask with no
+request limits. For more CPU and no sleeping, Render's Starter plan is the next
+step.
+
+### Step 10 — Check it
 
 - `https://<api>/health/ready` returns OK when the database is reachable.
 - `https://<api>/api/payments/plans` returns five plans, each with four periods.
@@ -565,6 +596,7 @@ Set these on the API host. Only the first group is required.
 | **Hosted MCP & AI writer** | `HOSTED_MCP_ENABLED` (`true`), `HOSTED_MCP_ALLOW_LIVE` (`false`), `AI_WRITER_EFFORT` (`low`) | `/mcp` endpoint; fleet review and email prose |
 | **EA Fleet** | `FLEET_ALLOW_LIVE` (`false`), `FLEET_MAX_DEPLOYMENTS` (10) | Leave live off until you have tested on demo |
 | **MCP server** | `MCP_BROKER`, `MCP_TRANSPORT`, `MCP_MAX_ORDER_SIZE`, `MCP_MAX_OPEN_POSITIONS`, `MCP_MAX_DAILY_LOSS`, `MCP_SYMBOL_ALLOWLIST`, `MCP_KILL_SWITCH` | Only where you run `mcp_server` |
+| **Speed & limits** | `TWELVEDATA_CREDITS_PER_MIN` (8), `TWELVEDATA_CREDITS_PER_DAY` (800), `TWELVEDATA_CANDLE_RESERVE` (300), `VENDOR_QUOTE_REFRESH_S` (60), `CORS_ORIGIN_REGEX` | Match the credits to your Twelve Data plan. The regex allows this project's preview addresses |
 | **Market data** | `MARKET_DATA_PROVIDER`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY` | `auto` picks the first provider with a key, else simulated prices. The Copilot, Top-Down, signals and backtests use Twelve Data first, then Alpha Vantage, for real candles. Crypto (BTC, ETH, SOL, BNB, XRP) is live without any key, from Binance's public market data. TradingView charts always show TradingView's live feed |
 | **Brokers** | `BROKER`, `OANDA_API_TOKEN`, `OANDA_ACCOUNT_ID`, `OANDA_ENVIRONMENT`, `ALPACA_API_KEY`, `ALPACA_API_SECRET`, `ALPACA_BASE_URL`, `PAPER_STARTING_BALANCE`, `REQUIRE_KYC_FOR_LIVE` | See [section 8](#8-from-paper-to-a-live-account) |
 | **Stripe** | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_<PLAN>`, `STRIPE_PRICE_<PLAN>_ANNUAL` | Price IDs are optional; without them the amount is sent inline |
