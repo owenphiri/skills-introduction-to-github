@@ -1,0 +1,31 @@
+# Keeps the VoltexAI API on Render's free plan awake. Render puts an idle free
+# service to sleep after ~15 minutes, and the next visitor waits about a minute
+# for it to boot. A light /health ping every 10 minutes avoids that.
+# Turn it off by setting the repository variable ENABLE_KEEPALIVE to "false",
+# or delete this file once the API runs on a paid instance (which never sleeps).
+name: voltexai-keepalive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: vars.ENABLE_KEEPALIVE != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the API health check
+        env:
+          API_URL: ${{ vars.VOLTEXAI_API_URL || 'https://voltexai-api.onrender.com' }}
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$API_URL/health" || echo 000)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::API did not answer /health with 200"

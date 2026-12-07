@@ -2,12 +2,16 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { authService } from "../services/auth";
+import { WakeNotice } from "../components/WakeNotice";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [unverified, setUnverified] = useState(null);   // email awaiting confirmation
+  const [resent, setResent] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -15,12 +19,13 @@ export default function Login() {
 
   async function onSubmit(e) {
     e.preventDefault();
-    setError("");
+    setError(""); setUnverified(null); setResent("");
     setBusy(true);
     try {
       await login({ email: email.trim().toLowerCase(), password });
       navigate(from, { replace: true });
     } catch (err) {
+      if (err.data?.code === "email_not_verified") setUnverified(err.data.email || email);
       setError(err.message || "Login failed");
     } finally {
       setBusy(false);
@@ -53,7 +58,22 @@ export default function Login() {
             />
           </label>
 
-          {error && <div className="vx-error">{error}</div>}
+          <WakeNotice />
+          {error && (
+            <div className="vx-error">
+              {error}
+              {unverified && (
+                <div>
+                  <button type="button" className="vx-auth-resend" disabled={!!resent}
+                    onClick={() => authService.resendVerification(unverified)
+                      .then(() => setResent("A new link is on its way."))
+                      .catch((e) => setResent(e.message))}>
+                    {resent || "Resend the confirmation link"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <button type="submit" disabled={busy} className="vx-btn-primary">
             {busy ? "Signing in…" : "Sign in"}

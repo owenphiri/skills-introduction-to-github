@@ -2,6 +2,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { ensureAwake } from "./services/api";
+
+// Start waking the API as soon as the site opens, so it's ready by the time
+// someone submits the login or sign-up form.
+ensureAwake().catch(() => {});
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

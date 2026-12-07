@@ -459,7 +459,46 @@ Add a second cron job for the daily review email, with the same build command:
 weekly digest job runs `python -m scripts.send_digest` (e.g. `0 6 * * 1`). Both
 need an email provider (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`).
 
-### Step 8 — Check it
+### Step 8 — Sign-up, login and email
+
+**Keep the API awake.** On Render's free plan the API sleeps after about 15
+minutes idle and takes up to a minute to wake. The site wakes it as soon as a
+page opens, and the login and sign-up forms show *Starting the VoltexAI
+server…* and wait instead of failing. The `voltexai-keepalive` GitHub Actions
+workflow pings `/health` every 10 minutes, so it rarely sleeps at all. That's
+free for this public repository; set the repository variable
+`ENABLE_KEEPALIVE=false` to stop it. A paid Render instance never sleeps.
+
+**Use Supabase.** A free Render instance loses its disk whenever it restarts.
+Without `DATABASE_URL`, every account disappears on the next sleep or deploy,
+and users then see "Invalid email or password".
+
+**Email confirmation.** Sign-up sends a confirmation link. The link opens
+`/verify`, confirms the address and signs the user straight in. With
+`REQUIRE_EMAIL_VERIFICATION=auto` (the default), confirmation is required only
+when a real email provider is configured, so nobody is locked out while emails
+only go to the log.
+
+| Variable | Value |
+|---|---|
+| `EMAIL_PROVIDER` | `resend` (or `smtp`) |
+| `RESEND_API_KEY` | from resend.com → API Keys |
+| `EMAIL_FROM` | `VoltexAI <no-reply@yourdomain.com>` once your domain is verified in Resend. Before that, Resend only sends from `onboarding@resend.dev`, and only to your own Resend account email |
+| `REQUIRE_EMAIL_VERIFICATION` | `auto` (default), `true` or `false` |
+| `FRONTEND_URL` | the site address used in email links; defaults to `https://voltexai.vercel.app` in production. Set it to your domain later |
+
+To send to anyone before you own a domain, use Gmail SMTP instead:
+`EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+`SMTP_USER=<your Gmail>`, `SMTP_PASSWORD=<a Google app password>` and
+`EMAIL_FROM=VoltexAI <your Gmail>`. Google requires 2-step verification for app
+passwords and caps sending at about 500 emails a day.
+
+Login refuses an unconfirmed account and sends a fresh link, with a *Resend*
+button on the form. Sign-up, login, resend and password reset are rate-limited
+per visitor. Behind Render's proxy the visitor's IP is read from the last
+`X-Forwarded-For` hop (`TRUST_PROXY_HEADERS`, on in production).
+
+### Step 9 — Check it
 
 - `https://<api>/health/ready` returns OK when the database is reachable.
 - `https://<api>/api/payments/plans` returns five plans, each with four periods.
@@ -584,7 +623,7 @@ Interactive reference: `https://<api>/docs`. Written reference:
 [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
 
 ```
-/api/auth         register · login · refresh · verify · me
+/api/auth         register · login · refresh · verify · resend-verification · forgot · reset · me
 /api/markets      instruments · quotes · candles · movers · WS stream
 /api/signals      scanner board · per-symbol signal · rationale
 /api/pro-signals  VIP feed · performance · MT5 pull
