@@ -3,6 +3,32 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { COUNTRIES, COUNTRY_BY_NAME, flagEmoji } from "../data/countries";
+import { authService } from "../services/auth";
+import { WakeNotice } from "../components/WakeNotice";
+
+// Shown after sign-up when the account must be confirmed by email.
+function CheckInbox({ email, message }) {
+  const [state, setState] = useState("");
+  return (
+    <div className="vx-auth-page">
+      <div className="vx-auth-card vx-inbox">
+        <div className="vx-inbox-icon" aria-hidden="true">📧</div>
+        <h2>Check your email</h2>
+        <p>{message || <>We've sent a confirmation link to <b>{email}</b>.</>}</p>
+        <p className="vx-muted">The link signs you straight in. It can take a minute to arrive,
+          so check your spam or promotions folder too.</p>
+        <WakeNotice />
+        <button type="button" className="vx-btn-secondary vx-btn-block" disabled={state === "busy" || state === "sent"}
+          onClick={() => { setState("busy"); authService.resendVerification(email)
+            .then(() => setState("sent")).catch(() => setState("error")); }}>
+          {state === "sent" ? "New link sent ✓" : state === "busy" ? "Sending…" : "Resend link"}
+        </button>
+        {state === "error" && <p className="vx-error">Couldn't send right now. Try again in a minute.</p>}
+        <Link to="/login" className="vx-btn-primary vx-btn-block">I've confirmed, log me in</Link>
+      </div>
+    </div>
+  );
+}
 
 export default function Signup() {
   const [form, setForm] = useState({
@@ -11,6 +37,7 @@ export default function Signup() {
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null);     // {email, message} awaiting confirmation
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -34,19 +61,22 @@ export default function Signup() {
       try { referral_code = localStorage.getItem("vx_ref") || undefined; } catch { /* ignore */ }
       const { dial, phone, ...rest } = form;
       const fullPhone = phone ? `${dial}${phone.replace(/[^0-9]/g, "").replace(/^0+/, "")}` : "";
-      await register({
+      const res = await register({
         ...rest,
         phone: fullPhone,
         email: form.email.trim().toLowerCase(),
         ...(referral_code ? { referral_code } : {}),
       });
-      navigate("/desk", { replace: true });
+      if (res?.verification_required) setPending({ email: res.email, message: res.message });
+      else navigate("/desk", { replace: true });
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
       setBusy(false);
     }
   }
+
+  if (pending) return <CheckInbox email={pending.email} message={pending.message} />;
 
   return (
     <div className="vx-auth-page vx-signup-split">
@@ -130,6 +160,7 @@ export default function Signup() {
             </label>
           </div>
 
+          <WakeNotice />
           {error && <div className="vx-error">{error}</div>}
 
           <button type="submit" disabled={busy} className="vx-btn-primary">

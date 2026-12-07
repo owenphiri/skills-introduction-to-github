@@ -22,14 +22,25 @@ _ATTEMPTS: dict[str, deque] = defaultdict(deque)
 _ATTEMPT_LOCK = Lock()
 
 
+def client_ip(request: Request) -> str:
+    """The visitor's IP. Behind Render's proxy every request arrives from the
+    proxy, so use the last X-Forwarded-For entry: the one the proxy itself
+    appended (earlier entries come from the client and can be faked)."""
+    if settings.TRUST_PROXY_HEADERS:
+        xff = request.headers.get("x-forwarded-for", "")
+        hops = [h.strip() for h in xff.split(",") if h.strip()]
+        if hops:
+            return hops[-1]
+    return request.client.host if request.client else "unknown"
+
+
 def throttle(request: Request, action: str, limit: int = 10,
              window_s: int = 60) -> None:
     """Sliding-window per-IP limiter for auth endpoints. Raises 429 when exceeded.
     In-process only; swap for Redis in a multi-instance deployment."""
     if not settings.AUTH_THROTTLE_ENABLED:
         return
-    ip = request.client.host if request.client else "unknown"
-    key = f"{action}:{ip}"
+    key = f"{action}:{client_ip(request)}"
     now = time.time()
     with _ATTEMPT_LOCK:
         q = _ATTEMPTS[key]

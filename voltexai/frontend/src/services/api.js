@@ -32,6 +32,47 @@ export const tokenStore = {
   },
 };
 
+// ---- waking a sleeping API ----
+// Free hosting (Render) puts the API to sleep when idle; the first request then
+// waits ~30-60s while it boots, and a browser can give up with "Failed to fetch".
+// ensureAwake() polls /health until the API answers, announcing progress through
+// a "vx:api-waking" window event so forms can say what is happening.
+let wakePromise = null;
+let awakeUntil = 0;
+
+function announce(waking) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("vx:api-waking", { detail: { waking } }));
+  }
+}
+
+export function ensureAwake({ timeoutMs = 90000 } = {}) {
+  if (Date.now() < awakeUntil) return Promise.resolve(true);
+  if (wakePromise) return wakePromise;
+  const started = Date.now();
+  let announced = false;
+  wakePromise = (async () => {
+    try {
+      while (Date.now() - started < timeoutMs) {
+        try {
+          const r = await fetch(`${API_BASE}/health`, { cache: "no-store" });
+          if (r.ok) { awakeUntil = Date.now() + 5 * 60 * 1000; return true; }
+        } catch { /* network error while the server boots */ }
+        if (!announced) { announced = true; announce(true); }
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+      return false;
+    } finally {
+      if (announced) announce(false);
+      wakePromise = null;
+    }
+  })();
+  return wakePromise;
+}
+
+const NETWORK_MESSAGE = "Can't reach the VoltexAI server right now. It may be starting up; "
+  + "please try again in a moment.";
+
 let refreshPromise = null;
 
 async function refreshAccessToken() {
@@ -69,7 +110,20 @@ async function request(path, { method = "GET", body, headers = {}, retry = true 
   if (access) opts.headers["Authorization"] = `Bearer ${access}`;
   if (body !== undefined) opts.body = typeof body === "string" ? body : JSON.stringify(body);
 
-  let res = await fetch(`${API_BASE}${path}`, opts);
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, opts);
+  } catch {
+    // the API may be asleep: wake it, then try once more
+    if (await ensureAwake()) {
+      try { res = await fetch(`${API_BASE}${path}`, opts); } catch { /* fall through */ }
+    }
+    if (!res) {
+      const err = new Error(NETWORK_MESSAGE);
+      err.status = 0;
+      throw err;
+    }
+  }
 
   if (res.status === 401 && retry && tokenStore.refresh) {
     try {
@@ -82,7 +136,13 @@ async function request(path, { method = "GET", body, headers = {}, retry = true 
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }   // e.g. a proxy error page
+  if (!res.ok && !data && res.status >= 500) {
+    const err = new Error(NETWORK_MESSAGE);
+    err.status = res.status;
+    throw err;
+  }
 
   if (!res.ok) {
     const err = new Error((data && data.detail) || `HTTP ${res.status}`);

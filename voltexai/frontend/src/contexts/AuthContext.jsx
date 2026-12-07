@@ -37,8 +37,9 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (data) => {
-    await authService.register(data);
-    await refreshUser();
+    const res = await authService.register(data);
+    if (!res.verification_required) await refreshUser();
+    return res;
   };
 
   const logout = async () => {

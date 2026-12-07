@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     BASE_URL: str = os.getenv("BASE_URL", "http://localhost:8000")
-    FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    # Links in emails point here. In production it defaults to the live Vercel site.
+    FRONTEND_URL: str = os.getenv("FRONTEND_URL") or (
+        "https://voltexai.vercel.app"
+        if os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
+        else "http://localhost:5173")
 
     # Database (SQLite dev; managed Postgres / Supabase in prod)
     DATABASE_URL: str = os.getenv(
@@ -156,6 +160,14 @@ class Settings(BaseSettings):
     RATE_ELITE: int = 2500
 
     # Brute-force throttle on unauthenticated auth endpoints (disable in tests)
+    # Email verification before login: "auto" = required whenever a real email
+    # provider is configured (EMAIL_PROVIDER smtp/resend), "true" = always, "false" = never.
+    REQUIRE_EMAIL_VERIFICATION: str = os.getenv("REQUIRE_EMAIL_VERIFICATION", "auto")
+    # Read the client IP from X-Forwarded-For (set by Render/Vercel proxies).
+    TRUST_PROXY_HEADERS: bool = os.getenv(
+        "TRUST_PROXY_HEADERS",
+        "true" if os.getenv("ENVIRONMENT", "development").lower() in ("production", "prod")
+        else "false").lower() == "true"
     AUTH_THROTTLE_ENABLED: bool = os.getenv("AUTH_THROTTLE_ENABLED", "true").lower() == "true"
 
     # CORS — comma-separated extra origins from env (e.g. your Vercel URL).
@@ -168,6 +180,15 @@ class Settings(BaseSettings):
         case_sensitive = True
 
     # ---- derived helpers ----
+    @property
+    def verification_required(self) -> bool:
+        mode = (self.REQUIRE_EMAIL_VERIFICATION or "auto").strip().lower()
+        if mode in ("true", "1", "yes"):
+            return True
+        if mode in ("false", "0", "no"):
+            return False
+        return self.EMAIL_PROVIDER.strip().lower() in ("smtp", "resend")
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() in ("production", "prod")

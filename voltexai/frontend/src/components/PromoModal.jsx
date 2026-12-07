@@ -1,7 +1,10 @@
 // src/components/PromoModal.jsx — conversion CTA with live platform numbers.
 // Full-screen promo shown once per session, remembered, dismissible.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+
+// Never interrupt someone who is already signing up, logging in or confirming.
+const QUIET_PATHS = ["/login", "/signup", "/verify", "/forgot", "/reset", "/pay", "/success"];
 import { useAuth } from "../contexts/AuthContext";
 import { subscribersService } from "../services/hub";
 
@@ -22,6 +25,8 @@ const KEY = "vx_promo_seen_v1";
 export function PromoModal() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const quiet = QUIET_PATHS.some((p) => pathname.startsWith(p));
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -31,17 +36,17 @@ export function PromoModal() {
   useEffect(() => {
     let seen = false;
     try { seen = sessionStorage.getItem(KEY) === "1"; } catch { /* ignore */ }
-    if (seen || user) return;                     // don't nag logged-in users
+    if (seen || user || quiet) return;            // don't nag logged-in users or mid-sign-up
     const t = setTimeout(() => setOpen(true), 2600);
     return () => clearTimeout(t);
-  }, [user]);
+  }, [user, quiet]);
 
   const close = () => {
     setOpen(false);
     try { sessionStorage.setItem(KEY, "1"); } catch { /* ignore */ }
   };
 
-  if (!open) return null;
+  if (!open || quiet) return null;
   return (
     <div className="vx-promo-backdrop" onClick={close}>
       <div className="vx-promo" onClick={(e) => e.stopPropagation()}>

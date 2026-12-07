@@ -3486,3 +3486,17 @@ button.vx-sent-row.active, button.vx-sent-row:hover { background: rgba(148,163,1
   .vx-nav-user { font-size: 13px; }
   .vx-nav-user > :not(.vx-plan-chip) { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* ---- auth: server wake notice, check-your-inbox ---- */
+.vx-wake { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.5;
+  padding: 10px 12px; border-radius: 10px; margin: 0 0 12px;
+  background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.35); }
+.vx-wake .vx-live-dot-sm { background: #f59e0b; margin-top: 6px; flex: none; }
+.vx-inbox { text-align: center; }
+.vx-inbox-icon { font-size: 44px; line-height: 1; margin-bottom: 8px; }
+.vx-inbox h2 { margin: 6px 0; }
+.vx-inbox p { line-height: 1.6; }
+.vx-inbox .vx-btn-secondary, .vx-inbox .vx-btn-primary { margin-top: 10px; }
+.vx-auth-resend { margin-top: 8px; background: none; border: 0; color: var(--vx-accent); cursor: pointer;
+  font: inherit; text-decoration: underline; padding: 0; }
+.vx-auth-resend:disabled { opacity: 0.6; cursor: default; }
