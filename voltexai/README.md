@@ -42,6 +42,8 @@ See the [disclaimer](#13-disclaimer).
 
 | Area | What you get |
 |---|---|
+| 🌐 **Live 3D market stage** | On the home page: a 3D gold bar carrying the live XAUUSD price, a 3D candle ribbon, and 3D bars for metals, commodities, crypto and indices that follow live % moves, with VoltexAI Deep Analysis drawn into the scene |
+| 🔐 **Accounts** | Email-confirmed sign-up, password reset, and a site that waits for a sleeping API instead of failing |
 | 🖥️ **Trading Desk** | `/desk`, the home screen after login: live watchlist, TradingView chart with engine levels, the engine's signal for the selected market, a ticket that sizes each trade from your risk % and stop, open positions with live P&L, and the news clock |
 | 🤖 **AI Copilot** | Claude agent at `/copilot` with 15 tools: live snapshot, price history, technical signal, top-down, chart patterns, liquidity, setup scan, sentiment, calendar, account, positions, position size, chart drawing and trade proposals. Streams its reasoning and each tool call; every trade needs your confirmation |
 | 📊 **TradingView charts** | A chart panel on every analysis page (Desk, Signals, Pro Signals, Scanner, Markets, Sentiment, Trade, Dashboard, Top-Down, Patterns, Copilot). It has three views: TradingView's live chart, a two-timeframe top-down view, and a live-updating chart with the engine's entry, stop and targets |
@@ -248,7 +250,34 @@ The engine's chart pushes each quote into the candle that is still forming, so
 it moves with the market. Every analysis result carries `data_source`, so a
 simulated number is never shown as live.
 
-### 3.8 Autopilot (coming soon)
+### 3.8 Live 3D market stage and VoltexAI Deep Analysis
+
+The home page opens with a Three.js scene fed by live data:
+
+- **Gold:** a polished gold bar with the live XAU/USD price and today's change.
+  Gold dust drifts up when gold is up on the day and falls, turning red, when
+  it's down.
+- **Candle ribbon:** the focused market's last 44 hourly candles in 3D. The
+  newest candle moves with every price tick.
+- **3D bars:** Gold & Metals, Commodities, Crypto and Indices. Height is today's
+  % move, colour is the direction. Groups rotate every 7 seconds or can be
+  picked from the tabs. Click a bar to analyse that market.
+- **VoltexAI Deep Analysis:** a panel and in-scene levels from
+  `GET /api/signals/deep/{symbol}`, cached for a minute. It shows the top-down
+  verdict and grade, the higher-timeframe bias and entry timeframe, entry, stop
+  and targets, the range zone and equilibrium, the liquidity draw, the latest
+  sweep and the session. Entry, stop, TP1-TP3, equilibrium and buy- and
+  sell-side liquidity are drawn as glowing lines across the ribbon.
+- **TradingView beside it:** TradingView's own mini price widget for the same
+  market, so the two feeds can be compared. Crypto comes from Binance on both
+  sides. For gold and forex, the TradingView charts use OANDA. Set the OANDA
+  practice variables (section 8) and the backend streams the same OANDA prices.
+
+Three.js (about 130 kB compressed) loads after the page. The scene pauses when
+off-screen or when the tab is hidden, and respects *reduced motion*. Phones get
+a stacked portrait layout, and browsers without WebGL get simple 2D bars.
+
+### 3.9 Autopilot (coming soon)
 
 `/autopilot` describes the coming MT5 Autopilot. The trader connects an MT5
 account, picks a mandate and a risk level, and the engine trades with a stop and
@@ -259,7 +288,7 @@ The page has a waitlist and shows the **live** VIP signal track record from
 closed signals: count, win rate, profit factor and net R. Below 30 closed
 signals it warns that the sample is too small to judge.
 
-### 3.9 Real numbers only
+### 3.10 Real numbers only
 
 Every public counter comes from the database (`services/platform_stats.py`):
 registered traders, countries, sign-ups this week, closed VIP signals and their
@@ -270,7 +299,7 @@ entries and closed VIP signals. They never show a trader's name, and they show
 nothing when nothing has happened. There are no seeded or auto-incrementing
 figures.
 
-### 3.10 Standalone MCP server
+### 3.11 Standalone MCP server
 
 `mcp_server/` is a separate server for running locally (stdio) against a demo
 broker account:
@@ -373,7 +402,7 @@ cd voltexai/mobile && npm install && npx expo start
 
 ```bash
 cd voltexai/backend && pip install -r requirements-dev.txt
-cd .. && pytest                 # 354 tests
+cd .. && pytest                 # 362 tests
 cd frontend && npm run build    # production build check
 ```
 
@@ -615,6 +644,10 @@ receipts and the Pricing page all follow.
 - Optional deploy jobs from `main`, each switched on by a repository variable:
   `ENABLE_VERCEL_DEPLOY`, `ENABLE_NETLIFY_DEPLOY`, `ENABLE_RENDER_DEPLOY`
 
+`.github/workflows/voltexai-keepalive.yml` pings the API's `/health` every 10
+minutes so the free Render instance doesn't sleep. Set the repository variable
+`ENABLE_KEEPALIVE=false` to stop it, and `VOLTEXAI_API_URL` if the API moves.
+
 ---
 
 ## 11. API overview
@@ -625,7 +658,7 @@ Interactive reference: `https://<api>/docs`. Written reference:
 ```
 /api/auth         register · login · refresh · verify · resend-verification · forgot · reset · me
 /api/markets      instruments · quotes · candles · movers · WS stream
-/api/signals      scanner board · per-symbol signal · rationale
+/api/signals      scanner board · quality scan · per-symbol signal · top-down · deep analysis · rationale
 /api/pro-signals  VIP feed · performance · MT5 pull
 /api/liquidity    map · assess · news board · backtest
 /api/arbitrage    scan · quotes · status · run (paper)
